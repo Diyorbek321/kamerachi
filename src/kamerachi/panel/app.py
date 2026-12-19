@@ -127,7 +127,7 @@ def create_panel(ctx: PanelContext, allowed_hosts: frozenset[str] | None = LOCAL
 
     @app.get("/static/{name}")
     def static(name: str) -> Response:
-        if name not in ("app.js", "business.js", "demo.js", "reports.js", "setup.js", "style.css", "zone.js"):
+        if name not in ("app.js", "business.js", "demo.js", "edu.js", "reports.js", "setup.js", "style.css", "zone.js"):
             raise fail(404, "topilmadi")
         return FileResponse(STATIC / name, headers={"Cache-Control": "no-cache"})
 
@@ -137,6 +137,7 @@ def create_panel(ctx: PanelContext, allowed_hosts: frozenset[str] | None = LOCAL
 
     from .routes_business import mount_business
     from .routes_demo import mount_demo
+    from .routes_edu import mount_edu
     from .routes_people import mount_people
     from .routes_reports import mount_reports
     from .routes_rooms import mount_rooms
@@ -146,6 +147,7 @@ def create_panel(ctx: PanelContext, allowed_hosts: frozenset[str] | None = LOCAL
     mount_people(app, ctx)
     mount_business(app, ctx)
     mount_reports(app, ctx)
+    mount_edu(app, ctx)
     mount_demo(app, ctx)
     mount_setup(app, ctx)
     return app

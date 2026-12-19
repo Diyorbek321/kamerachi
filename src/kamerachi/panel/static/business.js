@@ -31,6 +31,8 @@ function applyMode() {
     : "Kameralar → Zonalar da \"Yuzidan tanish\" belgilangan zonada xodim ismi bilan tanilib, xabar va hisobotda ismi chiqadi. Har xodimning 3–10 ta toza fotosini yuklang. Rasm saqlanmaydi — faqat raqamli iz. Har xodimdan yozma rozilik oling (mehnat shartnomasiga ilova).";
   $('[data-tab="schedule"]').textContent = edu ? "Jadval" : "Ish vaqti";
   $('[data-tab="reports"]').hidden = edu;
+  $('[data-tab="edu"]').hidden = !edu;
+  if (!edu && current === "edu") openTab("overview");
   $("#hours-form").hidden = edu;
   $("#edu-schedule").hidden = !edu;
   const sector = currentSector();

@@ -10,6 +10,7 @@
 <script src="/static/app.js" defer></script>
 <script src="/static/business.js" defer></script>
 <script src="/static/reports.js" defer></script>
+<script src="/static/edu.js" defer></script>
 <script src="/static/demo.js" defer></script>
 <script src="/static/setup.js" defer></script>
 </head>
@@ -37,6 +38,7 @@
       <button data-tab="cameras">Kameralar</button>
       <button data-tab="teachers">O'qituvchilar</button>
       <button data-tab="schedule">Jadval</button>
+      <button data-tab="edu">Hisobot</button>
       <button data-tab="reports" hidden>Hisobot</button>
       <button data-tab="settings">Sozlamalar</button>
       <button data-tab="log">Log</button>
@@ -216,6 +218,39 @@
     </section>
 
     <!-- LOG -->
+    <section id="tab-edu" class="tab" hidden>
+      <div class="row-between">
+        <div>
+          <h2>Hisobot</h2>
+          <p class="muted print-only" id="edu-print-title"></p>
+        </div>
+        <div class="actions no-print">
+          <button type="button" id="edu-export">Excel (CSV) yuklab olish</button>
+          <button type="button" id="edu-print">Chop etish / PDF</button>
+        </div>
+      </div>
+      <div class="edu-toolbar no-print">
+        <div class="segmented" role="group" aria-label="Ko'rinish">
+          <button type="button" data-edu-view="day" class="active" aria-pressed="true">Kunlik</button>
+          <button type="button" data-edu-view="rating" aria-pressed="false">Reyting</button>
+          <button type="button" data-edu-view="teacher" aria-pressed="false">O'qituvchi</button>
+        </div>
+        <div class="actions">
+          <select id="edu-teacher" aria-label="O'qituvchi" hidden></select>
+          <select id="edu-span" aria-label="Davr" hidden>
+            <option value="7">7 kun</option>
+            <option value="30" selected>30 kun</option>
+            <option value="90">90 kun</option>
+          </select>
+          <button type="button" id="edu-prev" aria-label="Oldingi kun">&#9664;</button>
+          <input type="date" id="edu-day" aria-label="Sana">
+          <button type="button" id="edu-next" aria-label="Keyingi kun">&#9654;</button>
+        </div>
+      </div>
+      <p class="muted" id="edu-caption"></p>
+      <div id="edu-body" aria-live="polite"></div>
+    </section>
+
     <section id="tab-reports" class="tab" hidden>
       <div class="row-between">
         <h2>Hisobot</h2>

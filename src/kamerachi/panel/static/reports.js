@@ -20,7 +20,7 @@ function fmt(value, unit) {
 
 // O'q: 4 ta oraliq, qadam 1/2/5 × 10^n — o'qiladigan raqamlar (13, 38 emas).
 function niceStep(max, unit) {
-  if (unit === "%") return 25;
+  if (unit === "%" || unit === "ball") return 25; // 0–100 shkala
   const raw = Math.max(max, 1) / 4;
   const power = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 5, 10].map((m) => m * power).find((s) => s >= raw);

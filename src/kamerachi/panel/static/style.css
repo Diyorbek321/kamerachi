@@ -88,7 +88,7 @@ main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 32px 48px; 
 [data-tab="cameras"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11'/%3E%3Crect x='2' y='6' width='14' height='12' rx='2'/%3E%3C/svg%3E"); }
 [data-tab="teachers"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='9' cy='7' r='4'/%3E%3Cpath d='M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8'/%3E%3C/svg%3E"); }
 [data-tab="schedule"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E"); }
-[data-tab="reports"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v18h18'/%3E%3Cpath d='M18 17V9M13 17V5M8 17v-3'/%3E%3C/svg%3E"); }
+[data-tab="edu"], [data-tab="reports"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v18h18'/%3E%3Cpath d='M18 17V9M13 17V5M8 17v-3'/%3E%3C/svg%3E"); }
 [data-tab="settings"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 7h-9M14 17H5'/%3E%3Ccircle cx='17' cy='17' r='3'/%3E%3Ccircle cx='7' cy='7' r='3'/%3E%3C/svg%3E"); }
 [data-tab="log"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 2v6h6M16 13H8M16 17H8M10 9H8'/%3E%3C/svg%3E"); }
 .side-logout { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E"); }
@@ -262,3 +262,66 @@ dialog::backdrop { background: rgba(8,12,20,.55); backdrop-filter: blur(3px); }
 .nets { margin-bottom: 12px; }
 .nets-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .nets-row button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+
+/* ===== O'quv markaz hisoboti (edu.js) ===== */
+.edu-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.edu-toolbar select, .edu-toolbar input { min-height: 36px; width: auto; }
+.edu-toolbar #edu-teacher { min-width: 220px; }
+.table.stack td:first-child, .table.stack td[data-label="Vaqt"], .table.stack td[data-label="Xona"],
+.table.stack td[data-label="Sana"] { white-space: nowrap; }
+.segmented { display: inline-flex; background: var(--card-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+.segmented button { border: 0; background: transparent; min-height: 32px; padding: 5px 14px; border-radius: 7px; color: var(--muted); }
+.segmented button:hover { background: var(--card); color: var(--fg); }
+.segmented button.active { background: var(--card); color: var(--fg); font-weight: 600; box-shadow: var(--shadow); }
+#edu-body { display: flex; flex-direction: column; gap: 16px; transition: opacity .15s; }
+#edu-body.loading { opacity: .5; }
+#edu-body .kpis { margin: 0; }
+.score { display: inline-block; min-width: 40px; text-align: center; padding: 2px 9px; border-radius: 99px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.score.s-good { background: var(--ok-bg); color: var(--ok); }
+.score.s-mid { background: var(--warn-bg); color: var(--warn); }
+.score.s-bad { background: var(--bad-bg); color: var(--bad); }
+.score.s-none { background: var(--card-2); color: var(--muted); }
+.meter { height: 6px; min-width: 90px; background: var(--card-2); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.meter.big { height: 10px; margin: 6px 0 4px; }
+.meter i.strong { background: var(--ok); } .meter i.ok { background: var(--warn); } .meter i.weak { background: var(--bad); }
+.up { color: var(--ok); font-weight: 600; } .down { color: var(--bad); font-weight: 600; }
+.ok-mark { color: var(--ok); font-weight: 700; }
+.alerts { color: var(--bad); font-size: 13px; white-space: normal; min-width: 200px; }
+.alerts div + div { margin-top: 2px; }
+.table th.num, .table td.num { text-align: right; }
+.table.stack td { vertical-align: top; }
+.teacher-link { color: var(--fg); font-weight: 600; text-decoration: none; border-bottom: 1px dashed var(--line); }
+.teacher-link:hover { color: var(--accent); border-color: var(--accent); }
+.teacher-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+.criteria { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; }
+.criterion-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.small { font-size: 12.5px; }
+.empty { color: var(--muted); text-align: center; padding: 32px; }
+.print-only { display: none; }
+@media (max-width: 900px) { .teacher-grid { grid-template-columns: 1fr; } }
+/* Telefon: jadval qatori — karta */
+@media (max-width: 640px) {
+  .table.stack thead { display: none; }
+  .table.stack, .table.stack tbody, .table.stack tr, .table.stack td { display: block; width: 100%; }
+  .table.stack tr { border-bottom: 1px solid var(--line); padding: 8px 4px; }
+  .table.stack td { border: 0; padding: 3px 10px; display: flex; justify-content: space-between; gap: 12px; text-align: right; }
+  .table.stack td::before { content: attr(data-label); color: var(--muted); font-size: 12.5px; text-align: left; }
+  .table.stack td[data-label=""] { display: none; }
+  .alerts { min-width: 0; }
+  .segmented { width: 100%; } .segmented button { flex: 1; }
+}
+/* Chop etish / PDF: faqat hisobot */
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body { background: #fff; font-size: 11px; }
+  .side, .no-print, #toast, #demo-banner, .tab:not(#tab-edu) { display: none !important; }
+  .print-only { display: block; }
+  .shell { display: block; } main { padding: 0; max-width: none; }
+  .kpi, .card, .table-wrap { box-shadow: none; break-inside: avoid; }
+  .table th, .table td { padding: 4px 6px; }
+  .table tr { break-inside: avoid; }
+  .chart-card details { display: none; }
+  .teacher-link { border: 0; }
+  .score, .meter i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

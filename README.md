@@ -81,6 +81,13 @@ uv run kamerachi rating --days 7 --send     # haftalik reyting -> Telegram
 
 ## Dashboard
 
+**Panelda (tavsiya):** `kamerachi panel` → **Hisobot** bo'limi (o'quv markaz rejimida):
+*Kunlik* (darslar jadvali), *Reyting* (7/30/90 kun, o'tgan davr bilan solishtirish) va
+*O'qituvchi* sahifasi (kunlik baho grafigi, mezonlar bo'yicha kuchli/zaif tomonlar, darslar tarixi).
+**Excel (CSV)** tugmasi — `;` ajratgichli UTF-8 fayl; **Chop etish / PDF** — brauzerning
+"PDF sifatida saqlash" orqali A4 yotiq varaq. Kod: `edu_report.py`, `panel/routes_edu.py`, `panel/static/edu.js`.
+
+Eski alohida sahifa (token bilan, panel parolisiz):
 `dashboard.enabled: true` + `dashboard.token` — `server` ishlaganda **http://SERVER:8080/dashboard**:
 kunlik darslar jadvali (kechikish, zonada, tik turib, bedjik, material, baho, ogohlantirishlar)
 va 7/30/90 kunlik reyting. Kirish — token bilan (brauzerda 7 kun eslab qoladi).

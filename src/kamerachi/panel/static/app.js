@@ -146,7 +146,7 @@ loaders.overview = async (quiet = false) => {
 
   const host = location.hostname;
   const links = [];
-  if (data.dashboard_port) links.push(el("a", { href: `http://${host}:${data.dashboard_port}/dashboard`, target: "_blank", rel: "noopener" }, "📊 Hisobot sahifasi (dashboard)"));
+  if (isEducation()) links.push(el("a", { href: "#", onclick: (e) => { e.preventDefault(); openTab("edu"); } }, "📊 Darslar hisoboti va reyting"));
   if (data.live_port) links.push(el("a", { href: `http://127.0.0.1:${data.live_port}/${data.live_token ? `?token=${encodeURIComponent(data.live_token)}` : ""}`, target: "_blank", rel: "noopener" }, "🎥 Jonli monitor (shu kompyuterda)"));
   $("#links").replaceChildren(...links);
 
