@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kamerachi — boshqaruv paneli</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/zone.js" defer></script>
+<script src="/static/app.js" defer></script>
+<script src="/static/business.js" defer></script>
+<script src="/static/reports.js" defer></script>
+<script src="/static/demo.js" defer></script>
+<script src="/static/setup.js" defer></script>
+</head>
+<body>
+
+<section id="auth" class="auth" hidden>
+  <form id="auth-form" class="card auth-card">
+    <h1><span class="logo" aria-hidden="true"></span>Kamerachi</h1>
+    <p id="auth-hint" class="muted"></p>
+    <label>Parol <input id="auth-password" type="password" autocomplete="current-password" required minlength="8"></label>
+    <label id="auth-repeat-row" hidden>Parolni takrorlang <input id="auth-repeat" type="password" autocomplete="new-password"></label>
+    <button type="submit" class="primary" id="auth-submit">Kirish</button>
+    <p id="auth-error" class="error" role="alert"></p>
+  </form>
+</section>
+
+<div id="app" class="shell" hidden>
+  <aside class="side">
+    <div class="side-head">
+      <span class="logo" aria-hidden="true"></span>
+      <div class="side-title"><strong class="brand">Kamerachi</strong><small id="brand-sector"></small></div>
+    </div>
+    <nav id="tabs" aria-label="Bo'limlar">
+      <button data-tab="overview" class="active">Umumiy</button>
+      <button data-tab="cameras">Kameralar</button>
+      <button data-tab="teachers">O'qituvchilar</button>
+      <button data-tab="schedule">Jadval</button>
+      <button data-tab="reports" hidden>Hisobot</button>
+      <button data-tab="settings">Sozlamalar</button>
+      <button data-tab="log">Log</button>
+    </nav>
+    <button id="logout" class="ghost side-logout">Chiqish</button>
+  </aside>
+  <div class="shell-main">
+  <div id="demo-banner" class="demo-banner" hidden>DEMO rejimi — ma'lumotlar sun'iy, real kamera ulanmagan. Mijozga ko'rsatish uchun.</div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <main>
+    <!-- UMUMIY -->
+    <section id="tab-overview" class="tab">
+      <div id="demo-card" class="card demo-card" hidden>
+        <div class="row-between">
+          <h2>🎬 Demo ssenariy</h2>
+          <button type="button" id="demo-reset" class="ghost" title="Kamera, zona va ma'lumotlarni asl holiga qaytaradi (Telegram sozlamasi qoladi)">↺ Demoni tiklash</button>
+        </div>
+        <p class="muted" id="demo-hint"></p>
+        <div class="actions" id="demo-buttons"></div>
+        <div id="demo-result" class="demo-result" hidden>
+          <p id="demo-status" class="demo-status"></p>
+          <div class="demo-preview"><img id="demo-image" alt="Telegram'ga ketadigan rasm" hidden><pre id="demo-text"></pre></div>
+        </div>
+      </div>
+      <div id="setup-card" class="card setup-card" hidden>
+        <div class="row-between">
+          <h2>🧭 O'rnatish qadamlari</h2>
+          <span id="setup-count" class="setup-count"></span>
+        </div>
+        <div class="setup-bar" aria-hidden="true"><span id="setup-fill"></span></div>
+        <ol id="setup-steps" class="setup-steps"></ol>
+      </div>
+      <div class="card service">
+        <div>
+          <h2>Kuzatuv xizmati</h2>
+          <p id="service-state" class="state">…</p>
+        </div>
+        <div class="actions">
+          <button data-service="start" class="primary">Yoqish</button>
+          <button data-service="restart">Qayta ishga tushirish</button>
+          <button data-service="stop" class="danger">O'chirish</button>
+        </div>
+      </div>
+      <div id="welcome" class="card" hidden>
+        <h2>Xush kelibsiz! Kamerachi qaysi biznes uchun?</h2>
+        <p class="muted">Tanlangan sohaga qarab zonalar, ogohlantirishlar va hisobot moslanadi. Keyin Sozlamalarda o'zgartirish mumkin.</p>
+        <div class="sector-grid" data-sector-picker></div>
+      </div>
+      <div id="config-error" class="card error-box" hidden></div>
+      <ul id="warnings" class="warnings"></ul>
+      <div class="links" id="links"></div>
+      <h2>Kameralar holati</h2>
+      <p id="live-note" class="muted"></p>
+      <div id="room-status" class="grid"></div>
+    </section>
+
+    <!-- KAMERALAR -->
+    <section id="tab-cameras" class="tab" hidden>
+      <div class="row-between">
+        <h2>Kameralar</h2>
+        <div class="actions">
+          <button id="open-scan">Tarmoqdan qidirish</button>
+          <button id="open-add" class="primary">+ Kamera qo'shish</button>
+        </div>
+      </div>
+      <div id="rooms" class="grid"></div>
+
+      <div id="scan-box" class="card" hidden>
+        <h3>Kameralarni tarmoqdan qidirish</h3>
+        <div id="net-list" class="nets"></div>
+        <form id="scan-form" class="form-grid">
+          <label>Qayerdan
+            <select name="mode"><option value="ip">Kameralarning o'zidan (IP oralig'i)</option><option value="nvr">NVR / registrator orqali</option></select>
+          </label>
+          <label data-mode="ip">Boshlang'ich IP <input name="ip_from" placeholder="192.168.1.2"></label>
+          <label data-mode="ip">Oxirgi IP <input name="ip_to" placeholder="192.168.1.254"></label>
+          <label data-mode="nvr" hidden>NVR IP <input name="host" placeholder="192.168.1.64"></label>
+          <label data-mode="nvr" hidden>Kanallar <input name="channels" value="1-16"></label>
+          <label>Login <input name="user" value="admin" autocomplete="off"></label>
+          <label>Parol <input name="password" type="password" autocomplete="off"></label>
+          <div class="actions span"><button class="primary" type="submit">Qidirish</button><button type="button" data-close="scan-box">Yopish</button></div>
+        </form>
+        <p id="scan-state" class="muted"></p>
+        <div id="scan-results" class="grid"></div>
+      </div>
+    </section>
+
+    <!-- O'QITUVCHILAR -->
+    <section id="tab-teachers" class="tab" hidden>
+      <h2 id="people-title">O'qituvchilar</h2>
+      <p class="muted" id="people-hint"></p>
+      <form id="enroll-form" class="card form-grid">
+        <label>Ism familiya <input name="name" required maxlength="80" placeholder="Aliyev Anvar"></label>
+        <label>Fotolar (3–10 ta) <input name="photos" type="file" accept="image/*" multiple required></label>
+        <div class="actions span"><button class="primary" type="submit">Qo'shish</button></div>
+        <div id="enroll-result" class="span"></div>
+      </form>
+      <table class="table"><thead><tr><th>Ism</th><th>Namuna</th><th></th></tr></thead><tbody id="teachers"></tbody></table>
+    </section>
+
+    <!-- JADVAL -->
+    <section id="tab-schedule" class="tab" hidden>
+      <form id="hours-form" class="card form-grid" hidden>
+        <h3 class="span">Ish vaqti</h3>
+        <p class="span muted">Zona ogohlantirishlari (kassa bo'sh, navbat) va hisobot — faqat ish vaqtida. Yopiq vaqtda esa xavfsizlik signali ishlaydi (pastda).</p>
+        <label class="span">Biznes nomi (hisobot sarlavhasi) <input name="name" maxlength="80" required></label>
+        <label>Ochilish <input type="time" name="open_at" required></label>
+        <label>Yopilish <input type="time" name="close_at" required></label>
+        <label>Navbat necha daqiqa uzun tursa xabar <input type="number" name="queue_alert_after_min" min="1" max="60"></label>
+        <label>Bir xil xabar oralig'i (daqiqa) <input type="number" name="alert_cooldown_min" min="1" max="240"></label>
+        <fieldset class="span days"><legend>Dam olish kunlari</legend></fieldset>
+        <h3 class="span">Ogohlantirishlar</h3>
+        <label class="span check"><input type="checkbox" name="alert_photos"> Xabar bilan kadr rasmini yuborish (zona chizilgan)</label>
+        <label class="span check"><input type="checkbox" name="after_hours_alert"> 🚨 Yopiq vaqtda yoki dam olish kunida odam ko'rinsa — darhol signal</label>
+        <label class="span check"><input type="checkbox" name="alert_clips"> 🎞 Yopiq vaqt signaliga oxirgi ~10 soniya video (Telegram'da o'z-o'zidan o'ynaydi)</label>
+        <label>Ochilishdan oldin / yopilgandan keyin tinch vaqt (daqiqa) <input type="number" name="after_hours_grace_min" min="0" max="180"></label>
+        <p class="span muted small">Kamera 3 daqiqa uzilsa yoki ish vaqtida kadr qop-qora bo'lib qolsa (yopilgan, burilgan) — xabar har doim keladi.</p>
+        <div class="actions span"><button class="primary" type="submit">Saqlash</button></div>
+      </form>
+      <div id="edu-schedule">
+      <div class="row-between">
+        <h2>Dars jadvali</h2>
+        <div class="actions"><button id="add-lesson">+ Dars</button><button id="save-schedule" class="primary">Saqlash</button></div>
+      </div>
+      <p class="muted">Kun: du, se, ch, pa, ju, sh, ya. Vaqt: 14:00. O'qituvchi ismi ro'yxatdagi bilan bir xil bo'lsin.</p>
+      <div class="table-wrap">
+        <table class="table"><thead><tr><th>Xona</th><th>Kun</th><th>Boshlanish</th><th>Tugash</th><th>O'qituvchi</th><th>Guruh</th><th></th></tr></thead>
+        <tbody id="lessons"></tbody></table>
+      </div>
+      <datalist id="teacher-names"></datalist>
+      </div>
+    </section>
+
+    <!-- SOZLAMALAR -->
+    <section id="tab-settings" class="tab" hidden>
+      <h2>Sozlamalar</h2>
+      <div class="card">
+        <h3>Soha</h3>
+        <p class="muted">Biznes turi. Tahlil bir xil, farqi — zona shablonlari, xabar va hisobot matni.</p>
+        <div class="sector-grid" data-sector-picker></div>
+      </div>
+      <form id="settings-form" class="card form-grid">
+        <h3 class="span">Tahlil</h3>
+        <label class="check"><input type="checkbox" name="faces"> Yuzidan tanish</label>
+        <label class="check"><input type="checkbox" name="posture"> Tik turish / o'tirish</label>
+        <label class="check"><input type="checkbox" name="badge"> Bedjik nazorati</label>
+        <label>Bedjik rangi <select name="badge_color"></select></label>
+        <label>Tahlil oralig'i (soniya) <input type="number" name="sample_interval_sec" min="1" max="60" step="1"></label>
+        <h3 class="span">Telegram hisobot</h3>
+        <label>Bot token <input name="telegram_bot_token" type="password" autocomplete="off" placeholder="o'zgartirmaslik uchun bo'sh qoldiring"></label>
+        <label>Chat id <input name="telegram_chat_id" placeholder="-1001234567890"></label>
+        <label title="Ogohlantirishlar, kunlik/haftalik/oylik hisobotlar va bot javoblari shu tilda. Panel o'zbekcha qoladi.">Xabarlar tili
+          <select name="telegram_language"><option value="uz">O'zbekcha</option><option value="ru">Русский</option></select></label>
+        <label class="check span" title="Odam detektori topgan har bir kishining boshi piksellanadi. Kamdan-kam hollarda juda kichik/yashiringan odam topilmay qolishi mumkin."><input type="checkbox" name="blur_faces"> Telegram rasmlarida odamlar yuzini xiralashtirish (mijoz, o'quvchi)</label>
+        <label class="check span" title="Botga /hozir yoki /bugun yozing. Faqat shu chat id dan kelgan buyruqqa javob beriladi."><input type="checkbox" name="telegram_commands"> Bot buyruqlari: /hozir (holat + rasm), /bugun (hisobot)</label>
+        <label class="check"><input type="checkbox" name="autoreport"> Har kuni avtomatik hisobot</label>
+        <label>Hisobot vaqti <input type="time" name="daily_at"></label>
+        <label class="check span"><input type="checkbox" name="monthly_report"> Haftalik (dushanba) va oylik (1-sana) hisobot — o'tgan davr bilan solishtirib</label>
+        <div class="actions span">
+          <button class="primary" type="submit">Saqlash</button>
+          <button type="button" id="telegram-test">Telegram'ni sinash</button>
+        </div>
+      </form>
+      <div class="card form-grid">
+        <h3 class="span">Dashboard paroli</h3>
+        <p class="span muted">Rahbar hisobot sahifasiga shu parol bilan kiradi.</p>
+        <div class="actions span"><button id="show-dash-token">Ko'rsatish</button><code id="dash-token"></code></div>
+      </div>
+      <form id="password-form" class="card form-grid">
+        <h3 class="span">Panel parolini o'zgartirish</h3>
+        <label>Eski parol <input type="password" name="old" autocomplete="current-password" required></label>
+        <label>Yangi parol <input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
+        <div class="actions span"><button type="submit">O'zgartirish</button></div>
+      </form>
+    </section>
+
+    <!-- LOG -->
+    <section id="tab-reports" class="tab" hidden>
+      <div class="row-between">
+        <h2>Hisobot</h2>
+        <div class="actions report-controls" role="group" aria-label="Davr">
+          <button type="button" data-span="day" class="active" aria-pressed="true">Kun</button>
+          <button type="button" data-span="week" aria-pressed="false">Hafta</button>
+          <button type="button" data-span="month" aria-pressed="false">Oy</button>
+          <input type="date" id="report-day" aria-label="Sana">
+        </div>
+      </div>
+      <p class="muted" id="report-caption"></p>
+      <div id="report-kpis" class="kpis"></div>
+      <div id="report-charts" class="charts"></div>
+      <div id="report-staff"></div>
+    </section>
+
+    <section id="tab-log" class="tab" hidden>
+      <div class="row-between"><h2>Oxirgi xabarlar</h2><button id="refresh-log">Yangilash</button></div>
+      <pre id="log" class="log"></pre>
+    </section>
+  </main>
+  </div>
+</div>
+
+<!-- Kamera qo'shish / tahrirlash -->
+<dialog id="room-dialog">
+  <form id="room-form" class="form-grid" method="dialog">
+    <h3 class="span" id="room-title">Kamera qo'shish</h3>
+    <label>Xona id <input name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,31}" placeholder="f2-201"></label>
+    <label>Nomi <input name="name" required maxlength="64" placeholder="2-filial 201-xona"></label>
+    <label>Ulanish turi
+      <select name="kind">
+        <option value="rtsp">Video (RTSP) — kabel</option>
+        <option value="snapshot">Surat (ISAPI) — Wi-Fi / sekin tarmoq</option>
+        <option value="custom">Boshqa manzil (qo'lda)</option>
+      </select>
+    </label>
+    <label data-kind="std">IP manzil <input name="host" placeholder="192.168.1.21"></label>
+    <label data-kind="std">Login <input name="user" value="admin" autocomplete="off"></label>
+    <label data-kind="std">Parol <input name="password" type="password" autocomplete="off"></label>
+    <label data-kind="std">Port <input name="port" type="number" value="554" min="1" max="65535"></label>
+    <label data-kind="std">Kanal <input name="stream_id" type="number" value="101" min="1"> </label>
+    <label data-kind="custom" class="span" hidden>Manzil <input name="raw" placeholder="rtsp://..."></label>
+    <p class="span muted" id="room-password-hint"></p>
+    <div class="span preview" id="room-preview"></div>
+    <div class="actions span">
+      <button type="button" id="room-test">Tekshirish</button>
+      <button type="submit" class="primary" value="save">Saqlash</button>
+      <button type="button" data-close-dialog>Bekor qilish</button>
+    </div>
+    <p class="span error" id="room-error" role="alert"></p>
+  </form>
+</dialog>
+
+<!-- Zona chizish -->
+<dialog id="zone-dialog" class="wide">
+  <h3><span id="zone-title">O'qituvchi zonasi</span>: <span id="zone-room"></span></h3>
+  <p class="muted" id="zone-hint"></p>
+  <div class="zone-layout">
+    <div class="zone-wrap"><canvas id="zone-canvas"></canvas></div>
+    <aside id="zone-side" hidden>
+      <div id="zone-list"></div>
+      <p class="muted small">Shablondan zona qo'shish:</p>
+      <div id="zone-templates" class="actions"></div>
+    </aside>
+  </div>
+  <p class="error" id="zone-error" role="alert"></p>
+  <div class="actions">
+    <button id="zone-refresh">Yangi surat</button>
+    <button id="zone-clear">Tozalash</button>
+    <button id="zone-front" data-edu>Old 1/3 qism</button>
+    <button id="zone-save" class="primary">Saqlash</button>
+    <button data-close-dialog>Yopish</button>
+  </div>
+</dialog>
+
+<!-- Qidiruvdan qo'shish -->
+<dialog id="scan-add-dialog">
+  <form id="scan-add-form" class="form-grid" method="dialog">
+    <h3 class="span">Xona sifatida qo'shish: <span id="scan-add-host"></span></h3>
+    <label>Xona id <input name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,31}"></label>
+    <label>Nomi <input name="name" required maxlength="64"></label>
+    <label class="check span"><input type="checkbox" name="snapshot"> Surat rejimi (Wi-Fi)</label>
+    <div class="actions span"><button class="primary" type="submit" value="save">Qo'shish</button><button type="button" data-close-dialog>Bekor qilish</button></div>
+    <p class="span error" id="scan-add-error" role="alert"></p>
+  </form>
+</dialog>
+
+</body>
+</html>

@@ -1,0 +1,91 @@
+# Kamerachi sozlamalari. Maxfiy qiymatlar (parollar) .env faylida - bu yerda faqat ${NOM}.
+# To'liq qo'llanma: QOLLANMA.html
+
+timezone: Asia/Tashkent
+database: data/kamerachi.db
+schedule_file: schedule.csv
+
+# Har bir xona necha soniyada bir tahlil qilinadi. 5 - aniqlik uchun yetarli, CPU va tarmoq tejaladi.
+sample_interval_sec: 5
+
+detector:
+  model_path: models/yolox_s.onnx
+  threads: 4
+
+# Sinf kompyuterlari agentlari va dashboard shu portga ulanadi.
+server:
+  host: 0.0.0.0
+  port: 8080
+
+analysis:
+  late_alert_min: 5          # shuncha daqiqa kechiksa - ogohlantirish
+  early_alert_min: 5         # shuncha daqiqa erta tugatsa
+  absence_alert_min: 10      # darsdan shuncha daqiqa chiqib ketsa
+  standing_alert_pct: 30     # tik turish shundan kam bo'lsa
+  badge_alert_pct: 50        # bedjik shundan kam ko'rinsa
+
+# O'qituvchini yuzidan tanish. Yuzlar FAQAT dars zonasida tekshiriladi.
+faces:
+  enabled: true
+  match_threshold: 0.40
+  min_face_px: 40
+  identity_window_min: 5
+
+posture:
+  enabled: true
+
+# Bedjik: ko'krakdagi rangli lenta. Ranglar: yellow orange green blue pink red
+badge:
+  enabled: true
+  color: yellow
+
+# Dars bahosi (0-100) og'irliklari
+scoring:
+  punctuality: 25
+  presence: 25
+  standing: 15
+  badge: 10
+  material: 15
+
+# Telegram: har kuni hisobot, dushanba kuni haftalik reyting
+autoreport:
+  enabled: true
+  daily_at: "21:00"
+  weekly_rating_weekday: 1
+
+dashboard:
+  enabled: true
+  token: ${DASHBOARD_TOKEN}
+
+# Jonli monitor: monoblokda brauzerda http://localhost:8090
+live:
+  enabled: true
+  host: 127.0.0.1
+  port: 8090
+  token: ${LIVE_TOKEN:-}
+
+telegram:
+  bot_token: ${TELEGRAM_BOT_TOKEN:-}
+  chat_id: ${TELEGRAM_CHAT_ID:-}
+
+# XONALAR. Bu namunani KAMERACHI.bat -> 3 (kameralarni topish) natijasidagi
+# data\scan\rooms.yaml bilan almashtiring.
+#
+# camera_url ikki xil bo'ladi:
+#   Surat (Wi-Fi uchun):  http://LOGIN:${CAM_PASSWORD}@IP/ISAPI/Streaming/channels/101/picture
+#   Video (kabel uchun):  rtsp://LOGIN:${CAM_PASSWORD}@IP:554/Streaming/Channels/101
+#
+# teacher_zone - o'qituvchi turadigan joy (doska oldi), kadrga nisbatan 0..1.
+#   KAMERACHI.bat -> 4 (kamerani tekshirish) suratidagi to'r bo'yicha aniqlang.
+rooms:
+  - id: f2-201
+    name: "2-filial 201-xona"
+    camera_url: "http://kamerachi:${CAM_PASSWORD}@192.168.1.21/ISAPI/Streaming/channels/101/picture"
+    teacher_zone: [[0.05, 0.15], [0.95, 0.15], [0.95, 0.55], [0.05, 0.55]]
+    agent_token: ""
+
+  - id: f1-101
+    name: "1-filial 101-xona"
+    camera_url: "http://kamerachi:${CAM_PASSWORD}@192.168.1.31/ISAPI/Streaming/channels/101/picture"
+    teacher_zone: [[0.0, 0.1], [1.0, 0.1], [1.0, 0.5], [0.0, 0.5]]
+    agent_token: ""

@@ -1,0 +1,78 @@
+# Kamerachi — DO'KON rejimi. Nusxa oling: config.yaml
+# Maxfiy qiymatlar (parollar) .env faylida - bu yerda faqat ${NOM}.
+#
+# Nima qiladi:
+#   - Kassa / prilavka bo'sh qolsa (masalan 5 daqiqa) — darhol Telegram'ga xabar
+#   - Xodim joyiga qaytsa — "qaytdi, N daqiqa bo'sh turdi" xabari
+#   - Navbat uzayib ketsa — xabar
+#   - Har kuni kechqurun hisobot: kassa necha % vaqt band, necha marta bo'sh qoldi,
+#     navbat, zalning eng gavjum soati
+
+business: shop
+timezone: Asia/Tashkent
+database: data/kamerachi.db
+
+# Har bir kamera necha soniyada bir tahlil qilinadi.
+sample_interval_sec: 5
+
+detector:
+  model_path: models/yolox_s.onnx
+  threads: 4
+
+# Har kuni ish yopilgandan keyin kunlik hisobot (Telegram)
+autoreport:
+  enabled: true
+  daily_at: "22:30"
+
+telegram:
+  bot_token: ${TELEGRAM_BOT_TOKEN:-}
+  chat_id: ${TELEGRAM_CHAT_ID:-}
+
+shop:
+  name: "Baraka market"
+  open_at: "09:00"           # ogohlantirish va hisobot faqat ish vaqtida
+  close_at: "22:00"
+  closed_weekdays: []        # dam olish kunlari: 1 = dushanba ... 7 = yakshanba, masalan [7]
+  queue_alert_after_min: 2   # navbat shuncha daqiqa uzun tursa — xabar
+  alert_cooldown_min: 15     # bir xil navbat xabari shundan tez-tez takrorlanmaydi
+
+  # camera_url ikki xil bo'ladi:
+  #   Surat (Wi-Fi uchun):  http://LOGIN:${CAM_PASSWORD}@IP/ISAPI/Streaming/channels/101/picture
+  #   Video (kabel uchun):  rtsp://LOGIN:${CAM_PASSWORD}@IP:554/Streaming/Channels/101
+  #
+  # Zonalar kadrga nisbatan 0..1 koordinatalarda. Aniqlash uchun:
+  #   kamerachi check-camera --room kassa-cam
+  #   → data/snapshots/kassa-cam.jpg dagi to'r bo'yicha nuqtalarni yozing.
+  #
+  # Zona turlari:
+  #   post    — xodim doim turishi kerak joy (kassa, prilavka). max_empty_min — necha daqiqa bo'sh qolsa xabar
+  #   queue   — navbat joyi. max_people — shuncha va undan ko'p odam uzoq tursa xabar
+  #   traffic — savdo zali. Faqat hisobot: qaysi soatda gavjum
+  #
+  # anchor: bottom — odamning oyog'i zonadami (old/yon kamera uchun, standart)
+  #         center — gavda markazi (tepadan qaragan kamera, oyoqlar prilavka ortida qolsa)
+  cameras:
+    - id: kassa-cam
+      name: "Kassa kamerasi"
+      camera_url: rtsp://admin:${CAM_PASSWORD}@192.168.1.64:554/Streaming/Channels/101
+      zones:
+        - id: kassa
+          name: "Kassa"
+          kind: post
+          polygon: [[0.05, 0.40], [0.45, 0.40], [0.45, 0.95], [0.05, 0.95]]
+          anchor: center
+          max_empty_min: 5
+        - id: navbat
+          name: "Navbat"
+          kind: queue
+          polygon: [[0.50, 0.50], [0.95, 0.50], [0.95, 1.00], [0.50, 1.00]]
+          max_people: 4
+
+    - id: zal-cam
+      name: "Zal kamerasi"
+      camera_url: rtsp://admin:${CAM_PASSWORD}@192.168.1.65:554/Streaming/Channels/101
+      zones:
+        - id: zal
+          name: "Savdo zali"
+          kind: traffic
+          polygon: [[0, 0], [1, 0], [1, 1], [0, 1]]

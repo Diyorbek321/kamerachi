@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.pyc
+.coverage
+.pytest_cache/
+.env
+config.yaml
+schedule.csv
+data/
+models/*.onnx
+models/*.part
+demo/run/
+dist/
+.ruff_cache/
+*.bak
+kamerachi-demo/
+# ichki skript: prod server manzili bor, mahsulotga kirmaydi
+tools/fetch_teacher_photos.sh
