@@ -88,6 +88,9 @@ Panel: **http://localhost:8070**
    | **queue** | navbat joyi | belgilangan sondan (odatda 4) ko'p odam 2 daqiqadan uzoq tursa |
    | **traffic** | savdo zali | xabar kelmaydi, faqat hisobotda "eng gavjum soat" |
    | **door** | kirish eshigi | xabar kelmaydi, kirganlar soni hisoblanadi |
+
+   **Muhim:** kassa (post) va navbat (queue) zonasini **bitta kamerada** chizing. Shunda kassa bo'sh, navbatda esa
+   mijoz turgan bo'lsa, 1 daqiqada "🛎 kassir yo'q, navbatda N kishi kutyapti" xabari keladi.
 5. **Ish vaqti:** ochilish va yopilish vaqti, dam olish kunlari. Ogohlantirishlar faqat ish vaqtida keladi. "Yopiq vaqtda odam" xabari esa faqat yopiq vaqtda keladi.
 6. **Sozlamalar → Telegram hisobot:** **Bot token** va **Chat id** ni kiriting, tilni tanlang (o'zbekcha yoki ruscha). "Bot buyruqlari"ni yoqing → **Telegram'ni sinash** tugmasini bosing. Guruhga sinov xabari kelishi kerak.
 7. **Umumiy → Kuzatuv xizmati → Yoqish.**

@@ -49,6 +49,9 @@ class ShopZone(_Frozen):
     identify: bool = False
     # `door`: kadrda qaysi tomonga yurish "ichkariga kirish" (down — kadr pastiga).
     inward: Inward = "down"
+    # `post`: shu kameradagi qaysi navbat zonalariga xizmat qiladi ("mijoz kutyapti" xabari uchun).
+    # Bo'sh bo'lsa va kamerada bitta post bo'lsa — kameradagi barcha navbatlar avtomatik.
+    serves: tuple[str, ...] = ()
 
     @field_validator("polygon")
     @classmethod
@@ -84,6 +87,13 @@ class ShopCamera(_Frozen):
         duplicates = sorted({zone_id for zone_id in ids if ids.count(zone_id) > 1})
         if duplicates:
             raise ValueError(f"[{self.id}] takrorlangan zona id: {duplicates}")
+        queues = {zone.id for zone in self.zones if zone.kind == "queue"}
+        for zone in self.zones:
+            if zone.serves and zone.kind != "post":
+                raise ValueError(f"[{self.id}] {zone.id}: serves faqat post zonasida bo'ladi")
+            unknown = sorted(set(zone.serves) - queues)
+            if unknown:
+                raise ValueError(f"[{self.id}] {zone.id}: serves — shu kamerada bunday navbat zonasi yo'q: {unknown}")
         return self
 
 
@@ -100,6 +110,9 @@ class ShopConfig(_Frozen):
     alert_clips: bool = True  # "yopiq vaqtda odam" signaliga oxirgi ~10 soniya klip
     after_hours_alert: bool = True  # yopiq vaqtda kadrda odam ko'rinsa — signal
     after_hours_grace_min: int = Field(default=30, ge=0, le=180)  # ochilishdan oldin / yopilgandan keyin tinch oraliq
+    # Post bo'sh, bog'langan navbatda esa mijoz bor — shuncha soniyadan keyin xabar.
+    waiting_alert: bool = True
+    waiting_alert_sec: int = Field(default=60, ge=15, le=600)
     door_fps: float = Field(default=4.0, ge=1.0, le=10.0)  # eshik kamerasi sekundiga shuncha kadr tahlil qilinadi
     cameras: tuple[ShopCamera, ...] = Field(min_length=1)
 
@@ -127,3 +140,15 @@ class ShopConfig(_Frozen):
             if camera.id == camera_id:
                 return camera
         raise KeyError(f"Kamera topilmadi: {camera_id}")
+
+
+def served_queues(camera: ShopCamera, zone: ShopZone) -> tuple[str, ...]:
+    """Post zonasi xizmat qiladigan navbat zonalari (aniq `serves` yoki yagona post bo'lsa — hammasi)."""
+    if zone.kind != "post":
+        return ()
+    if zone.serves:
+        return zone.serves
+    posts = [z for z in camera.zones if z.kind == "post"]
+    if len(posts) != 1:
+        return ()  # bir nechta post — qaysi biri navbatga xizmat qilishini bilmaymiz
+    return tuple(z.id for z in camera.zones if z.kind == "queue")

@@ -18,6 +18,9 @@ RU: dict[str, str] = {
     "🌫 {camera}: kadr xira — linzani arting yoki fokusni tekshiring":
         "🌫 {camera}: кадр размыт — протрите объектив или проверьте фокус",
     "✅ {camera}: kadr yana tiniq": "✅ {camera}: кадр снова чёткий",
+    "🛎 {label}: {who} yo'q, navbatda {count} kishi kutyapti": "🛎 {label}: {who} нет на месте, в очереди ждут {count} чел.",
+    "   🛎 Mijoz {worker}siz kutdi: {n} daqiqa": "   🛎 Клиенты ждали, пока не было: {worker} — {n} мин",
+    "   Mijoz {worker}siz kutmadi ✅": "   Клиенты не ждали без: {worker} ✅",
     "📊 O'rtacha: {now} ball (o'tgan davr: {before}){trend}": "📊 Средний: {now} балл. (прошлый период: {before}){trend}",
     "🌑 {camera}: kadr qop-qora — kamera yopilgan, burilgan yoki chiroq o'chgan":
         "🌑 {camera}: кадр полностью тёмный — камеру закрыли, повернули или выключили свет",

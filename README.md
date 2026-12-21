@@ -80,6 +80,7 @@ modul va faqat yoqilgani yuklanadi (o'chirilgan modelning xotira va CPU narxi no
 | Jonli monitor | og'ir | o'quv markaz | `live.enabled` |
 | Rahbar dashboardi | yengil | o'quv markaz | `dashboard.enabled` |
 | Rasmli ogohlantirish / Video klip / Yopiq vaqt | yengil / o'rta / yengil | do'kon va b. | `shop.alert_photos`, `shop.alert_clips`, `shop.after_hours_alert` |
+| Mijoz kutyapti | yengil | do'kon va b. | `shop.waiting_alert`, `shop.waiting_alert_sec` |
 | Avtomatik hisobot, Yuzlarni xiralashtirish | yengil | hammasi | `autoreport.enabled`, `privacy.blur_faces` |
 
 Tayyor to'plamlar: **Minimal**, **Tavsiya**, **To'liq**. Sahifa kamera soni va tahlil oralig'iga qarab
@@ -115,6 +116,19 @@ uv run kamerachi rating --days 7 --send     # haftalik reyting -> Telegram
 `kamerachi run` ishlayotgan bo'lsa, haftalik reyting dushanba kuni o'zi yuboriladi.
 Reytingda har o'qituvchi yonida o'tgan davr bilan farq (`🟢 ↑6`, `🔴 ↓4`, `=`) va umumiy o'rtacha ball
 chiqadi (haftalikda — o'tgan hafta, oylikda — o'tgan oy bilan).
+
+## Mijoz kutyapti (do'kon va b.)
+
+Post zonasi (kassa) bo'sh, unga bog'langan navbatda esa odam `waiting_alert_sec` (standart 60) soniya
+ketma-ket tursa — rasmli xabar: `🛎 Kassa: kassir yo'q, navbatda 2 kishi kutyapti`. Bir xil xabar
+`alert_cooldown_min` ichida takrorlanmaydi. Kunlik hisobotda: `🛎 Mijoz kassirsiz kutdi: 7 daqiqa`.
+
+Bog'lanish: kamerada bitta post bo'lsa — o'sha kameradagi barcha navbat zonalari avtomatik. Bir nechta
+post bo'lsa (masalan, restoranda Kassa va Tarqatish), qaysi biri navbatga xizmat qilishini yozing:
+
+```yaml
+- {id: kassa, name: Kassa, kind: post, polygon: [...], serves: [navbat]}
+```
 
 ## Kamera nazorati
 

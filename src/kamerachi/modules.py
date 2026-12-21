@@ -95,6 +95,11 @@ MODULES: tuple[Module, ...] = (
         note="Har kamera uchun 10 soniyalik bufer",
     ),
     Module(
+        "waiting", "Mijoz kutyapti", "Kassa bo'sh, navbatda esa mijoz turibdi — 1 daqiqada xabar va "
+        "kunlik hisobotda mijoz necha daqiqa kutgani.", "🛎", "light", SHOP, ("shop", "waiting_alert"), True,
+        note="Kassa va navbat zonasi bitta kamerada bo'lishi kerak",
+    ),
+    Module(
         "after_hours", "Yopiq vaqt nazorati", "Ish vaqtidan tashqari kadrda odam ko'rinsa — darhol signal.",
         "🌙", "light", SHOP, ("shop", "after_hours_alert"), True,
     ),
@@ -118,7 +123,7 @@ PRESETS: dict[str, dict[str, Any]] = {
     "recommended": {
         "title": "Tavsiya", "hint": "Ko'pchilik biznes uchun muvozanat",
         "education": ("autoreport", "blur", "faces", "badge", "dashboard", "zone_focus"),
-        "shop": ("autoreport", "blur", "alert_photos", "after_hours"),
+        "shop": ("autoreport", "blur", "alert_photos", "after_hours", "waiting"),
     },
     "full": {
         "title": "To'liq", "hint": "Hammasi yoqilgan — kuchli kompyuter kerak",

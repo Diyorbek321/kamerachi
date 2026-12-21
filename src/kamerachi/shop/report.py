@@ -6,6 +6,7 @@ Namunasi yo'q daqiqa — "ma'lumot yo'q" (kamera o'chiq), u xodimga ayb qilib yo
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -14,7 +15,7 @@ from statistics import median
 from ..config import AppConfig
 from ..i18n import tr
 from ..storage import Storage, ZoneSample
-from .config import ShopCamera, ShopZone
+from .config import ShopCamera, ShopZone, served_queues
 from .sectors import sector
 
 PRESENT_SHARE = 0.5  # daqiqa "band" — namunalarning kamida yarmida odam ko'rinsa
@@ -36,6 +37,8 @@ class ZoneStats:
     busiest_avg: float | None = None
     entered: int = 0  # door
     exited: int = 0
+    # post: bo'sh turgan, bog'langan navbatda esa mijoz bo'lgan daqiqalar (None — navbat ma'lumoti yo'q)
+    waiting_minutes: int | None = None
 
 
 @dataclass(frozen=True)
@@ -139,6 +142,31 @@ def door_stats(camera: ShopCamera, zone: ShopZone, events: Sequence[tuple[float,
 _BUILDERS: dict[str, Builder] = {"post": _post_stats, "queue": _queue_stats, "traffic": _traffic_stats}
 
 
+def waiting_minutes(
+    post: Sequence[ZoneSample], queues: Sequence[Sequence[ZoneSample]], start_ts: float, total: int
+) -> int | None:
+    """Post bo'sh (band emas) va kamida bitta navbatda mijoz bo'lgan daqiqalar. Ma'lumotsiz daqiqa — hisoblanmaydi.
+
+    Post va navbat birga o'lchangan daqiqa umuman bo'lmasa — None (hisobot "kutmadi" deb aldamasin).
+    """
+    staffed = minute_values(post, start_ts, total, _staffed)
+    busy = [minute_values(q, start_ts, total, _staffed) for q in queues]
+    known = [i for i, s in enumerate(staffed) if s is not None and any(b[i] is not None for b in busy)]
+    if not known:
+        return None
+    return sum(1 for i in known if staffed[i] == 0.0 and any(b[i] == 1.0 for b in busy))
+
+
+def _with_waiting(stats: ZoneStats, storage: Storage, start: datetime, total: int) -> ZoneStats:
+    queues = served_queues(stats.camera, stats.zone)
+    if not queues:
+        return stats
+    begin, end = start.timestamp(), start.timestamp() + total * 60
+    post = storage.zone_between(stats.camera.id, stats.zone.id, begin, end)
+    lines = [storage.zone_between(stats.camera.id, q, begin, end) for q in queues]
+    return dataclasses.replace(stats, waiting_minutes=waiting_minutes(post, lines, begin, total))
+
+
 def compute_shop_day(config: AppConfig, storage: Storage, day: date) -> ShopDayReport:
     shop = config.shop
     if shop is None:
@@ -157,6 +185,7 @@ def compute_shop_day(config: AppConfig, storage: Storage, day: date) -> ShopDayR
         for camera in shop.cameras
         for zone in camera.zones
     )
+    zones = tuple(_with_waiting(z, storage, start, total) for z in zones)
     from .staff_report import compute_staff_day
 
     staff, absent = compute_staff_day(config, storage, day)
@@ -166,11 +195,16 @@ def compute_shop_day(config: AppConfig, storage: Storage, day: date) -> ShopDayR
 # --- matn ------------------------------------------------------------------
 
 
-def _post_lines(s: ZoneStats, present_label: str = "Xodim joyida") -> list[str]:
+def _post_lines(s: ZoneStats, present_label: str = "Xodim joyida", worker: str = "xodim") -> list[str]:
     lines = [f"📍 {s.camera.name} · {s.zone.name}"]
     if s.coverage_pct is None:
         return [*lines, "   " + tr(NO_DATA)]
     lines.append(tr("   {label}: {pct}% vaqt", label=tr(present_label), pct=f"{s.coverage_pct:.0f}"))
+    if s.waiting_minutes is not None:
+        lines.append(
+            tr("   🛎 Mijoz {worker}siz kutdi: {n} daqiqa", worker=tr(worker), n=s.waiting_minutes)
+            if s.waiting_minutes else tr("   Mijoz {worker}siz kutmadi ✅", worker=tr(worker))
+        )
     if s.empty_incidents:
         lines.append(
             tr("   ⚠️ Bo'sh qoldi: {n} marta ({limit}+ daqiqa), eng uzuni {longest} daqiqa",
@@ -226,7 +260,7 @@ def format_shop_report(config: AppConfig, report: ShopDayReport) -> str:
     lines = [header, tr("Ish vaqti: {hours}", hours=f"{shop.open_at:%H:%M}–{shop.close_at:%H:%M}"), ""]
     for stats in report.zones:
         if stats.zone.kind == "post":
-            lines.extend(_post_lines(stats, kind.present_label))
+            lines.extend(_post_lines(stats, kind.present_label, kind.worker))
         else:
             lines.extend(_LINES[stats.zone.kind](stats))
     from .staff_report import staff_lines

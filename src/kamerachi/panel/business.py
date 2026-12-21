@@ -156,12 +156,28 @@ def _clean_zone(zone: Mapping[str, Any], zone_id: str) -> dict[str, Any]:
         if not 1 <= minutes <= 240:
             raise RoomError("Bo'sh qolish chegarasi 1–240 daqiqa")
         clean["max_empty_min"] = minutes
+        serves = zone.get("serves") or []
+        if not isinstance(serves, list | tuple) or not all(isinstance(z, str) and z for z in serves):
+            raise RoomError("Post xizmat qiladigan navbatlar ro'yxati noto'g'ri")
+        if serves:
+            clean["serves"] = list(serves)
     if kind == "queue":
         people = int(zone.get("max_people") or 4)
         if not 1 <= people <= 100:
             raise RoomError("Navbat chegarasi 1–100 kishi")
         clean["max_people"] = people
     return clean
+
+
+def _prune_serves(zones: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """O'chirilgan yoki turi o'zgargan navbatga havola olib tashlanadi — aks holda config yuklanmay qoladi."""
+    queues = {z["id"] for z in zones if z["kind"] == "queue"}
+    pruned = []
+    for zone in zones:
+        serves = [q for q in zone.get("serves", []) if q in queues]
+        rest = {k: v for k, v in zone.items() if k != "serves"}
+        pruned.append({**rest, "serves": serves} if serves else rest)
+    return pruned
 
 
 def set_zones(raw: Mapping[str, Any], camera_id: str, zones: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -182,6 +198,7 @@ def set_zones(raw: Mapping[str, Any], camera_id: str, zones: Sequence[Mapping[st
             zone_id = f"z{counter}"
             used.add(zone_id)
         cleaned.append(_clean_zone(zone, zone_id))
+    cleaned = _prune_serves(cleaned)
     cameras = [{**c, "zones": cleaned} if c.get("id") == camera_id else c for c in _cameras(raw)]
     return _with_cameras(raw, cameras)
 

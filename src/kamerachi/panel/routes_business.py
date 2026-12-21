@@ -52,6 +52,7 @@ class ZoneIn(BaseModel):
     max_people: int | None = Field(default=None, ge=1, le=100)
     identify: bool = False
     inward: str = Field(default="down", pattern="^(up|down|left|right)$")
+    serves: list[str] = Field(default_factory=list, max_length=12)  # post: xizmat qiladigan navbat zonalari
 
 
 class ZonesIn(BaseModel):

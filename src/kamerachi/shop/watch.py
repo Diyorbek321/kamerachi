@@ -8,36 +8,21 @@ holda "20 daqiqa bo'sh" degan noto'g'ri xabar chiqar edi.
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
 from zoneinfo import ZoneInfo
 
 from ..i18n import tr
-from .config import ShopCamera, ShopConfig, ShopZone
+from .alert import Alert, AlertKind
+from .config import ShopCamera, ShopConfig, ShopZone, served_queues
 from .sectors import sector
+from .waiting import WaitState, step_waiting
+
+__all__ = ["Alert", "AlertKind", "ShopWatcher", "is_open"]
 
 STALE_GAP_SEC = 120.0  # kadrlar orasida shundan ko'p vaqt o'tsa — kamera uzilgan deb hisoblanadi
 BACK_CONFIRM_SEC = 30.0  # xodim shuncha vaqt ko'rinsa "qaytdi" (bir lahzalik soxta aniqlash emas)
-
-AlertKind = Literal[
-    "post_empty", "post_back", "queue", "after_hours", "camera_offline", "camera_back", "camera_dark", "camera_light",
-    "camera_moved", "camera_view_ok", "camera_blurry", "camera_sharp",
-]
-
-
-@dataclass(frozen=True)
-class Alert:
-    camera_id: str
-    zone_id: str
-    kind: AlertKind
-    text: str
-    ts: float
-    photo: bytes | None = None  # JPEG: kadr + zona (alert_photos yoqilgan bo'lsa)
-    # Klip (GIF) yasovchi — og'ir ish, shuning uchun yuborish oqimida chaqiriladi.
-    clip: Callable[[], bytes | None] | None = field(default=None, compare=False, repr=False)
-
 
 @dataclass(frozen=True)
 class _PostState:
@@ -127,6 +112,7 @@ class ShopWatcher:
         self._states: dict[tuple[str, str], _State] = {}
         self._last_ts: dict[str, float] = {}
         self._last_name: dict[tuple[str, str], str] = {}
+        self._waiting: dict[tuple[str, str], WaitState] = {}
 
     def observe(
         self, camera_id: str, counts: Mapping[str, int], ts: float, seen: Mapping[str, str] | None = None
@@ -167,4 +153,30 @@ class ShopWatcher:
             self._states[key] = new_state
             if alert is not None:
                 alerts.append(alert)
+        alerts.extend(self._observe_waiting(camera_id, counts, ts, open_now, gap))
         return tuple(alerts)
+
+    def _observe_waiting(
+        self, camera_id: str, counts: Mapping[str, int], ts: float, open_now: bool, gap: bool
+    ) -> list[Alert]:
+        """Post bo'sh, uning navbatida esa mijoz — `waiting.py`."""
+        alerts: list[Alert] = []
+        for (cam_id, zone_id), (camera, zone) in self._zones.items():
+            queues = served_queues(camera, zone) if cam_id == camera_id else ()
+            if not queues or zone_id not in counts:
+                continue
+            key = (cam_id, zone_id)
+            # Uzilish yoki yopiq vaqt — hisob boshidan, lekin sovish muddati saqlanadi (xabar takrorlanmasin).
+            state = self._waiting.get(key, WaitState())
+            if gap or not (open_now and self._shop.waiting_alert):
+                state = WaitState(last_alert=state.last_alert)
+            if not (open_now and self._shop.waiting_alert):
+                self._waiting[key] = state
+                continue
+            waiting = sum(counts.get(q, 0) for q in queues)
+            who = self._last_name.get(key) or tr(sector(self._shop.sector).worker)
+            state, alert = step_waiting(state, camera, zone, counts[zone_id], waiting, ts, self._shop, who)
+            self._waiting[key] = state
+            if alert is not None:
+                alerts.append(alert)
+        return alerts

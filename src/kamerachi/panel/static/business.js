@@ -221,7 +221,7 @@ async function saveZones() {
     zones: zoneItems.map((z) => ({ id: z.id || null, name: z.name.trim(), kind: z.kind, polygon: z.polygon,
       anchor: z.anchor || "bottom", max_empty_min: z.kind === "post" ? z.max_empty_min || 5 : null,
       max_people: z.kind === "queue" ? z.max_people || 4 : null, identify: Boolean(z.identify),
-      inward: z.inward || "down" })),
+      inward: z.inward || "down", serves: z.kind === "post" ? z.serves || [] : [] })),
   } });
   $("#zone-dialog").close();
   toast("Zonalar saqlandi. Xizmatni qayta ishga tushiring.");

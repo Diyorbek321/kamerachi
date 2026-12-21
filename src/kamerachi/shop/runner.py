@@ -132,7 +132,9 @@ def door_pass(
 
 
 # Burilgan/xira kamera: hozirgi kadr — egasi nima ko'rinayotganini darhol ko'radi.
-PHOTO_KINDS = frozenset({"post_empty", "post_back", "queue", "after_hours", "camera_moved", "camera_blurry"})
+PHOTO_KINDS = frozenset({
+    "post_empty", "post_back", "queue", "after_hours", "customer_waiting", "camera_moved", "camera_blurry",
+})
 
 
 @dataclass(frozen=True)
