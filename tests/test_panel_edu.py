@@ -120,3 +120,13 @@ def test_missing_schedule(tmp_path: Path) -> None:
 def test_csv_cell_guard() -> None:
     text = er.to_csv(["a", "b", "c"], [["+1", -3, None], ["@x", "ok", 2.5]])
     assert text == "\ufeffa;b;c\r\n'+1;-3;\r\n'@x;ok;2.5\r\n"
+
+
+def test_edu_views_report_enabled_features(tmp_path: Path) -> None:
+    write_config(tmp_path, posture={"enabled": False}, badge={"enabled": True})
+    client = logged_in(make_ctx(tmp_path, clock=lambda: NOW))
+    for path in ("/api/edu/day?day=2026-11-09", "/api/edu/rating?day=2026-11-09&days=7"):
+        features = client.get(path).json()["data"]["features"]
+        assert features["standing"] is False
+        assert features["badge"] is True
+        assert features["material"] is True  # config_dict xonalarida agent_token bor

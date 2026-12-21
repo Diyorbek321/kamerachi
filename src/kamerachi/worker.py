@@ -10,7 +10,7 @@ from functools import partial
 from typing import Protocol
 
 from .camera import Frame, LatestFrameReader, _default_opener
-from .config import AppConfig, BadgeConfig, RoomConfig
+from .config import AppConfig, BadgeConfig, QualityConfig, RoomConfig
 from .detector import PersonDetector
 from .faces import FaceRecognizer
 from .frame_analysis import (  # noqa: F401 — eski import yo'llari uchun qayta eksport
@@ -50,6 +50,7 @@ def collect_once(
     pose: PoseEstimator | None = None,
     publish: Publisher | None = None,
     badge: BadgeConfig | None = None,
+    quality: QualityConfig | None = None,
 ) -> tuple[dict[str, bool], dict[str, float]]:
     """Bitta aylanish. Qaytaradi: (xona -> kamera onlaynmi, xona -> oxirgi tahlil qilingan kadr vaqti).
 
@@ -66,7 +67,7 @@ def collect_once(
             continue
         processed[room.id] = frame.ts
         try:
-            analysis = analyze_frame(room, frame, detector, faces, pose, badge)
+            analysis = analyze_frame(room, frame, detector, faces, pose, badge, quality)
             sample = analysis.sample
             storage.add_presence(sample)
             if publish is not None:
@@ -133,7 +134,7 @@ def run_worker(
                 faces_loaded_at = started
             status, last_ts = collect_once(
                 config.rooms, readers, detector, storage, started, last_ts, faces, pose, publish,
-                config.badge,
+                config.badge, config.quality,
             )
             log_status_changes(previous, status)
             previous = status

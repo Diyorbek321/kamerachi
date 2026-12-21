@@ -148,6 +148,14 @@ class BadgeConfig(_Frozen):
     min_blob_px: int = Field(default=40, ge=1)          # eng katta rangli dog' (piksel)
 
 
+class QualityConfig(_Frozen):
+    """Tahlil aniqligi. `zone_focus` — dars zonasini asl o'lchamda kesib qo'shimcha tahlil (detektor 2 marta ishlaydi)."""
+
+    zone_focus: bool = False
+    zone_focus_margin: float = Field(default=0.15, ge=0, le=1)  # zona atrofiga qo'shiladigan chekka (zona o'lchamiga nisbatan)
+    zone_focus_max_area: float = Field(default=0.6, gt=0, le=1)  # zona bundan katta bo'lsa — kesishdan foyda yo'q
+
+
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
@@ -241,6 +249,7 @@ class AppConfig(_Frozen):
     faces: FacesConfig = Field(default_factory=FacesConfig)
     posture: PostureConfig = Field(default_factory=PostureConfig)
     badge: BadgeConfig = Field(default_factory=BadgeConfig)
+    quality: QualityConfig = Field(default_factory=QualityConfig)
     live: LiveConfig = Field(default_factory=LiveConfig)
     scoring: ScoringConfig = Field(default_factory=ScoringConfig)
     dashboard: DashboardConfig = Field(default_factory=DashboardConfig)

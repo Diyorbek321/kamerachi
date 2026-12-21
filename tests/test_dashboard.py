@@ -144,3 +144,21 @@ def test_low_sample_metric_is_marked() -> None:
 
     page = render_day(report.day, [report], {}, lambda r: score_lesson(r, ScoringConfig(), AnalysisConfig()))
     assert "0%*" in page and "bahoga kirmadi" in page
+
+
+def test_disabled_modules_hide_columns() -> None:
+    from datetime import date, time
+
+    from kamerachi.analyzer import LessonReport
+    from kamerachi.dashboard_html import render_day
+
+    report = LessonReport(
+        lesson=Lesson("room-101", 1, time(14), time(15), "A", ""), day=date(2026, 11, 9),
+        total_minutes=60, camera_minutes=60, late_min=0, early_leave_min=0, presence_pct=100.0,
+        longest_absence_min=0, students_estimate=None, screen_minutes=(),
+    )
+    full = render_day(report.day, [report], {}, lambda r: None)
+    assert "Bedjik" in full and "Tik turib" in full
+    lean = render_day(report.day, [report], {}, lambda r: None,
+                      features={"standing": False, "badge": False, "material": True})
+    assert "Bedjik" not in lean and "Tik turib" not in lean and "Material" in lean

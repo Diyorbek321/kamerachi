@@ -50,18 +50,19 @@ class ChangePasswordIn(BaseModel):
 
 
 class SettingsIn(BaseModel):
-    faces: bool
-    posture: bool
-    badge: bool
+    # Yoqish/o'chirish endi "Modullar" bo'limida; bu maydonlar eski mijozlar uchun (None — o'zgartirmaslik).
+    faces: bool | None = None
+    posture: bool | None = None
+    badge: bool | None = None
     badge_color: str = Field(pattern="^(yellow|orange|green|blue|pink|red)$")
-    autoreport: bool
+    autoreport: bool | None = None
     daily_at: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     sample_interval_sec: float = Field(ge=1, le=60)
     telegram_chat_id: str = Field(default="", max_length=64, pattern=r"^-?[0-9]*$|^@[A-Za-z0-9_]{4,64}$")
     telegram_bot_token: str = Field(default="", max_length=128, pattern=r"^$|^\d{5,15}:[A-Za-z0-9_-]{20,}$")
     telegram_commands: bool = True
     telegram_language: str = Field(default="uz", pattern="^(uz|ru)$")
-    blur_faces: bool = True
+    blur_faces: bool | None = None
     monthly_report: bool = True
 
 
@@ -127,7 +128,7 @@ def create_panel(ctx: PanelContext, allowed_hosts: frozenset[str] | None = LOCAL
 
     @app.get("/static/{name}")
     def static(name: str) -> Response:
-        if name not in ("app.js", "business.js", "demo.js", "edu.js", "reports.js", "setup.js", "style.css", "zone.js"):
+        if name not in ("app.js", "business.js", "demo.js", "edu.js", "modules.js", "reports.js", "setup.js", "style.css", "zone.js"):
             raise fail(404, "topilmadi")
         return FileResponse(STATIC / name, headers={"Cache-Control": "no-cache"})
 
@@ -138,6 +139,7 @@ def create_panel(ctx: PanelContext, allowed_hosts: frozenset[str] | None = LOCAL
     from .routes_business import mount_business
     from .routes_demo import mount_demo
     from .routes_edu import mount_edu
+    from .routes_modules import mount_modules
     from .routes_people import mount_people
     from .routes_reports import mount_reports
     from .routes_rooms import mount_rooms
@@ -148,6 +150,7 @@ def create_panel(ctx: PanelContext, allowed_hosts: frozenset[str] | None = LOCAL
     mount_business(app, ctx)
     mount_reports(app, ctx)
     mount_edu(app, ctx)
+    mount_modules(app, ctx)
     mount_demo(app, ctx)
     mount_setup(app, ctx)
     return app
@@ -335,17 +338,21 @@ def _mount_settings(app: FastAPI, ctx: PanelContext) -> None:
             current = raw.get(name) if isinstance(raw.get(name), dict) else {}
             return {**current, **values}
 
+        def given(**values: Any) -> dict[str, Any]:
+            """Modul toggle'lari: kelmagan (None) qiymat config'da o'zgarmaydi."""
+            return {key: value for key, value in values.items() if value is not None}
+
         updated = {
             **raw,
             "sample_interval_sec": body.sample_interval_sec,
-            "faces": section("faces", enabled=body.faces),
-            "posture": section("posture", enabled=body.posture),
-            "badge": section("badge", enabled=body.badge, color=body.badge_color),
+            "faces": section("faces", **given(enabled=body.faces)),
+            "posture": section("posture", **given(enabled=body.posture)),
+            "badge": section("badge", color=body.badge_color, **given(enabled=body.badge)),
             "autoreport": section(
-                "autoreport", enabled=body.autoreport, daily_at=body.daily_at, monthly=body.monthly_report,
+                "autoreport", daily_at=body.daily_at, monthly=body.monthly_report, **given(enabled=body.autoreport),
                 weekly_rating_weekday=(config_weekday(raw) or 1) if body.monthly_report else None,
             ),
-            "privacy": section("privacy", blur_faces=body.blur_faces),
+            "privacy": section("privacy", **given(blur_faces=body.blur_faces)),
             "telegram": {"bot_token": "${TELEGRAM_BOT_TOKEN:-}", "chat_id": "${TELEGRAM_CHAT_ID:-}",
                          "commands": body.telegram_commands, "language": body.telegram_language},
         }

@@ -496,6 +496,57 @@ def _cmd_print_port(config: AppConfig, _: argparse.Namespace) -> int:
     return 0
 
 
+def _positive_seconds(text: str) -> float:
+    value = float(text)
+    if not 0.5 <= value <= 3600:
+        raise argparse.ArgumentTypeError("0.5 dan 3600 gacha soniya")
+    return value
+
+
+def _eval_dir(config: AppConfig, room_id: str) -> Path:
+    return config.database.parent / "eval" / room_id
+
+
+def _cmd_eval_capture(config: AppConfig, args: argparse.Namespace) -> int:
+    from .camera import _default_opener
+    from .evaluate import EvalError, capture_frames
+
+    room = config.room(args.room)
+    out = _eval_dir(config, room.id)
+    try:
+        written = capture_frames(room.camera_url, out, args.count, args.every, _default_opener)
+    except EvalError as exc:
+        logger.error("%s", exc)
+        return 1
+    logger.info("%d ta kadr saqlandi: %s", len(written), out)
+    logger.info("Endi %s faylida har kadrga teacher=1 (zonada o'qituvchi bor) yoki 0 yozing", out / "labels.csv")
+    return 0
+
+
+def _cmd_eval(config: AppConfig, args: argparse.Namespace) -> int:
+    from .detector import YoloxOnnxDetector
+    from .evaluate import EvalError, evaluate, format_report, load_labels, read_images
+
+    room = config.room(args.room)
+    try:
+        samples = read_images(load_labels(_eval_dir(config, room.id) / "labels.csv"))
+    except EvalError as exc:
+        logger.error("%s", exc)
+        return 1
+    if not samples:
+        logger.error("Belgilangan kadr yo'q — labels.csv da teacher ustunini to'ldiring")
+        return 1
+    detector = YoloxOnnxDetector(config.detector)
+    plain = config.quality.model_copy(update={"zone_focus": False})
+    focused = config.quality.model_copy(update={"zone_focus": True})
+    report = format_report({
+        "Oddiy": evaluate(samples, room, detector, plain),
+        "Aniq zona": evaluate(samples, room, detector, focused),
+    })
+    sys.stdout.write(f"{room.name}: {len(samples)} ta belgilangan kadr\n{report}\n")
+    return 0
+
+
 TELEGRAM_COMMANDS = frozenset({"worker", "run", "report", "rating"})
 COMMANDS = {
     "print-port": _cmd_print_port,
@@ -508,6 +559,8 @@ COMMANDS = {
     "report": _cmd_report,
     "rating": _cmd_rating,
     "prune": _cmd_prune,
+    "eval-capture": _cmd_eval_capture,
+    "eval": _cmd_eval,
     **cli_faces.COMMANDS,
 }
 
@@ -551,6 +604,12 @@ def build_parser() -> argparse.ArgumentParser:
     rat.add_argument("--send", action="store_true", help="Telegram'ga yuborish")
     prune = sub.add_parser("prune", help="Eski yozuvlarni o'chirish")
     prune.add_argument("--days", type=int, default=180)
+    cap = sub.add_parser("eval-capture", help="Aniqlikni o'lchash uchun kameradan kadrlar yig'ish (data/eval/XONA)")
+    cap.add_argument("--room", required=True)
+    cap.add_argument("--count", type=int, default=60, choices=range(1, 1001), metavar="1..1000")
+    cap.add_argument("--every", type=_positive_seconds, default=30.0, help="kadrlar orasidagi soniya (0.5..3600)")
+    ev = sub.add_parser("eval", help="Belgilangan kadrlarda aniqlik: oddiy va aniq zona tahlilini solishtirish")
+    ev.add_argument("--room", required=True)
     cli_faces.add_parsers(sub)
     from .demo.cli import add_parser as add_demo_parser
     from .panel.main import add_parser as add_panel_parser

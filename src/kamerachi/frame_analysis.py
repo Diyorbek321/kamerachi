@@ -14,12 +14,13 @@ import numpy as np
 
 from .badge import COLOR_PRESETS, BadgeResult, detect_badge
 from .camera import Frame
-from .config import BadgeConfig, FacesConfig, RoomConfig
+from .config import BadgeConfig, FacesConfig, QualityConfig, RoomConfig
 from .detector import PersonDetector
 from .faces import FaceBox, FaceRecognizer, Match, best_match, nearest
 from .geometry import Box, anchor_point, point_in_polygon
 from .posture import PoseEstimator, classify_posture
 from .storage import PresenceSample
+from .zone_focus import detect_focused
 
 logger = logging.getLogger("kamerachi.worker")
 
@@ -117,6 +118,17 @@ def choose_teacher_box(
     return max(candidates, key=lambda b: (b.x2 - b.x1) * (b.y2 - b.y1))
 
 
+def detect_people(
+    room: RoomConfig, image: np.ndarray, detector: PersonDetector, quality: QualityConfig | None = None
+) -> tuple[Box, ...]:
+    """Odamlar. `zone_focus` yoqilgan bo'lsa — dars zonasi asl o'lchamda qo'shimcha tekshiriladi."""
+    if quality is None or not quality.zone_focus:
+        return tuple(detector.detect(image))
+    return detect_focused(
+        detector, image, room.teacher_zone, quality.zone_focus_margin, quality.zone_focus_max_area
+    )
+
+
 def analyze_frame(
     room: RoomConfig,
     frame: Frame,
@@ -124,10 +136,11 @@ def analyze_frame(
     faces: FaceContext | None = None,
     pose: PoseEstimator | None = None,
     badge: BadgeConfig | None = None,
+    quality: QualityConfig | None = None,
 ) -> FrameAnalysis:
     image = frame.image
     height, width = image.shape[:2]
-    boxes = detector.detect(image)
+    boxes = detect_people(room, image, detector, quality)
     in_zone = tuple(
         point_in_polygon(anchor_point(b, width, height, room.zone_anchor), room.teacher_zone) for b in boxes
     )

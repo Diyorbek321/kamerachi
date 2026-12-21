@@ -37,6 +37,16 @@ class Scored:
     score: LessonScore | None
 
 
+def features(config: AppConfig) -> dict[str, bool]:
+    """Qaysi o'lchovlar yoqilgan — hisobot o'chirilgan modul ustunini ko'rsatmaydi."""
+    return {
+        "standing": config.posture.enabled,
+        "badge": config.badge.enabled,
+        "faces": config.faces.enabled,
+        "material": any(room.agent_token for room in config.rooms),
+    }
+
+
 def score_all(config: AppConfig, reports: Iterable[LessonReport]) -> tuple[Scored, ...]:
     return tuple(Scored(r, score_lesson(r, config.scoring, config.analysis)) for r in reports)
 

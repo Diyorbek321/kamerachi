@@ -69,13 +69,13 @@ def mount_edu(app: FastAPI, ctx: PanelContext) -> None:
         schedule = lessons(cfg)
         with Storage(cfg.database) as storage:
             scored = er.score_all(cfg, compute_day(cfg, storage, schedule, day))
-        return {**er.day_view(cfg, scored, day), "today": today(cfg).isoformat()}
+        return {**er.day_view(cfg, scored, day), "today": today(cfg).isoformat(), "features": er.features(cfg)}
 
     def rating_data(cfg: AppConfig, last: date, days: int) -> dict[str, Any]:
         now, before = period(cfg, last, days)
         first = last - timedelta(days=days - 1)
         view = er.rating_view(cfg, [x.report for x in now], [x.report for x in before], first, last)
-        return {**view, "today": today(cfg).isoformat()}
+        return {**view, "today": today(cfg).isoformat(), "features": er.features(cfg)}
 
     def teacher_data(cfg: AppConfig, name: str, last: date, days: int) -> dict[str, Any]:
         now, before = period(cfg, last, days)
@@ -83,7 +83,10 @@ def mount_edu(app: FastAPI, ctx: PanelContext) -> None:
         if name not in known:
             raise fail(404, "Bunday o'qituvchi jadvalda yo'q")
         first = last - timedelta(days=days - 1)
-        return {**er.teacher_view(cfg, name, now, before, first, last), "today": today(cfg).isoformat()}
+        return {
+            **er.teacher_view(cfg, name, now, before, first, last),
+            "today": today(cfg).isoformat(), "features": er.features(cfg),
+        }
 
     @app.get("/api/edu/day")
     def day_view(day: str | None = DAY) -> dict[str, Any]:

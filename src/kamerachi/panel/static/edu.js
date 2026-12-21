@@ -51,22 +51,29 @@ function alertsCell(alerts) {
   return el("div", { class: "alerts" }, alerts.map((a) => el("div", {}, a)));
 }
 
+// Ustun: [sarlavha, raqammi, modul (null — doim), qiymat]. O'chirilgan modul ustuni ko'rsatilmaydi.
+const LESSON_COLS = [
+  ["Kechikish", 1, null, (r) => mins(r.late_min)],
+  ["Erta ketish", 1, null, (r) => mins(r.early_leave_min)],
+  ["Zonada", 1, null, (r) => pct(r.presence_pct)],
+  ["Tik turib", 1, "standing", (r) => counted(r.standing_pct, r.standing_counted)],
+  ["Bedjik", 1, "badge", (r) => counted(r.badge_pct, r.badge_counted)],
+  ["Material", 1, "material", (r) => pct(r.material_pct)],
+  ["Baho", 0, null, (r) => el("span", { title: r.parts.map((p) => `${p.label} ${p.value}`).join(" · ") || "Baholanmadi" }, scoreBadge(r.score))],
+  ["Ogohlantirish", 0, null, (r) => alertsCell(r.alerts)],
+];
+const shown = (cols) => cols.filter((c) => !c[2] || (edu.features || {})[c[2]] !== false);
+const lessonHead = () => shown(LESSON_COLS).map(([label, num]) => [label, num]);
+
 function lessonCells(r, withDay) {
   const who = withDay ? [`${r.day.slice(8, 10)}.${r.day.slice(5, 7)}`] : [];
-  const parts = r.parts.map((p) => `${p.label} ${p.value}`).join(" · ");
   const teacher = el("div", {}, teacherLink(r.teacher), r.group ? el("span", { class: "muted" }, ` · ${r.group}`) : null);
-  return [
-    ...who, `${r.start}–${r.end}`, r.room, ...(withDay ? [] : [teacher]),
-    mins(r.late_min), mins(r.early_leave_min), pct(r.presence_pct),
-    counted(r.standing_pct, r.standing_counted), counted(r.badge_pct, r.badge_counted), pct(r.material_pct),
-    el("span", { title: parts || "Baholanmadi" }, scoreBadge(r.score)), alertsCell(r.alerts),
-  ];
+  return [...who, `${r.start}–${r.end}`, r.room, ...(withDay ? [] : [teacher]), ...shown(LESSON_COLS).map((c) => c[3](r))];
 }
-
-const LESSON_HEAD = [["Kechikish", 1], ["Erta ketish", 1], ["Zonada", 1], ["Tik turib", 1], ["Bedjik", 1], ["Material", 1], ["Baho", 0], ["Ogohlantirish", 0]];
 
 // ---------- Kunlik ----------
 function renderDay(d) {
+  edu.features = d.features;
   const k = d.kpis;
   $("#edu-caption").textContent = `${fmtDay(d.day)} · ${k.lessons} ta dars` + (d.day === d.today ? " · bugun (tugamagan darslar to'liq emas)" : "");
   const tiles = [
@@ -77,13 +84,14 @@ function renderDay(d) {
   ];
   if (k.no_data) tiles.push(kpi("Kamera ma'lumoti yo'q", String(k.no_data), el("div", { class: "kpi-delta bad" }, "kamera yoki xizmatni tekshiring")));
   const body = d.lessons.length
-    ? table([["Vaqt", 0], ["Xona", 0], ["O'qituvchi", 0], ...LESSON_HEAD], d.lessons.map((r) => lessonCells(r, false)))
+    ? table([["Vaqt", 0], ["Xona", 0], ["O'qituvchi", 0], ...lessonHead()], d.lessons.map((r) => lessonCells(r, false)))
     : el("div", { class: "card empty" }, "Bu kun uchun jadvalda dars yo'q.");
   $("#edu-body").replaceChildren(el("div", { class: "kpis" }, tiles), body, legend());
 }
 
 // ---------- Reyting ----------
 function renderRating(d) {
+  edu.features = d.features;
   $("#edu-caption").textContent = `${fmtDay(d.first)} — ${fmtDay(d.last)} · ${d.days} kun · o'tgan shuncha davr bilan solishtirildi`;
   const ranked = d.teachers.filter((t) => t.score !== null);
   const weak = ranked.filter((t) => t.score < 60).length;
@@ -94,14 +102,22 @@ function renderRating(d) {
     kpi("Eng yuqori", best ? best.teacher : "—", best ? el("div", { class: "kpi-delta" }, `${Math.round(best.score)} ball`) : null),
     kpi("E'tibor kerak (60 dan past)", String(weak)),
   ];
-  const rows = d.teachers.map((t) => [
-    String(t.place), teacherLink(t.teacher), scoreBadge(t.score),
-    meter(t.score || 0),
-    change(t.score, t.previous_score), `${t.scored}/${t.lessons}`, mins(t.late_avg === null ? null : Math.round(t.late_avg)),
-    pct(t.presence_avg), pct(t.standing_avg), pct(t.badge_avg), String(t.alerts),
+  const cols = shown([
+    ["#", 1, null, (t) => String(t.place)],
+    ["O'qituvchi", 0, null, (t) => teacherLink(t.teacher)],
+    ["Baho", 0, null, (t) => scoreBadge(t.score)],
+    ["", 0, null, (t) => meter(t.score || 0)],
+    ["O'zgarish", 1, null, (t) => change(t.score, t.previous_score)],
+    ["Darslar", 1, null, (t) => `${t.scored}/${t.lessons}`],
+    ["Kechikish o'rt.", 1, null, (t) => mins(t.late_avg === null ? null : Math.round(t.late_avg))],
+    ["Zonada", 1, null, (t) => pct(t.presence_avg)],
+    ["Tik turib", 1, "standing", (t) => pct(t.standing_avg)],
+    ["Bedjik", 1, "badge", (t) => pct(t.badge_avg)],
+    ["Ogohl.", 1, null, (t) => String(t.alerts)],
   ]);
+  const rows = d.teachers.map((t) => cols.map((c) => c[3](t)));
   const body = rows.length
-    ? table([["#", 1], ["O'qituvchi", 0], ["Baho", 0], ["", 0], ["O'zgarish", 1], ["Darslar", 1], ["Kechikish o'rt.", 1], ["Zonada", 1], ["Tik turib", 1], ["Bedjik", 1], ["Ogohl.", 1]], rows, "rating")
+    ? table(cols.map(([label, num]) => [label, num]), rows, "rating")
     : el("div", { class: "card empty" }, "Bu davrda dars yo'q.");
   $("#edu-body").replaceChildren(el("div", { class: "kpis" }, tiles), body,
     el("p", { class: "muted small" }, "Baho 0–100: vaqtida kelish/ketish, zonada bo'lish, tik turish, bedjik, material. O'lchanmagan mezon hisobga olinmaydi. O'qituvchi ismini bosing — batafsil sahifa."));
@@ -124,6 +140,7 @@ function criteriaCard(items) {
 }
 
 function renderTeacher(d) {
+  edu.features = d.features;
   $("#edu-caption").textContent = `${d.teacher} · ${fmtDay(d.first)} — ${fmtDay(d.last)} · ${d.days} kun`;
   const tiles = [
     kpi("Baho", d.score === null ? "—" : String(Math.round(d.score)), delta(d.score, d.previous_score, "ball", true)),
@@ -136,7 +153,7 @@ function renderTeacher(d) {
     el("p", { class: "chart-sub" }, "Dars bo'lmagan yoki baholanmagan kun — «—»"),
     barChart(d.trend, "ball"), tableView(d.trend, "ball"));
   const lessons = d.recent.length
-    ? table([["Sana", 0], ["Vaqt", 0], ["Xona", 0], ...LESSON_HEAD], d.recent.map((r) => lessonCells(r, true)))
+    ? table([["Sana", 0], ["Vaqt", 0], ["Xona", 0], ...lessonHead()], d.recent.map((r) => lessonCells(r, true)))
     : el("div", { class: "card empty" }, "Bu davrda dars yo'q.");
   $("#edu-body").replaceChildren(el("div", { class: "kpis" }, tiles),
     el("div", { class: "teacher-grid" }, trend, criteriaCard(d.criteria)),

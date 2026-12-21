@@ -66,6 +66,41 @@ Hisobotda: `🏷 Bedjik: 85% vaqtda ko'rindi`; `badge_alert_pct` dan kam bo'lsa 
 Sozlash: jonli monitorda gavda atrofida binafsha ramka va `BEDJIK: BOR/YO'Q` chiqadi;
 o'qituvchi bir xil rangli kiyim kiysa, rangni almashtiring.
 
+## Modullar — har biznesga o'z funksiyalari
+
+Panel → **Modullar**. Asosiy tahlil (odam aniqlash + zona) doim ishlaydi; qolgan har funksiya alohida
+modul va faqat yoqilgani yuklanadi (o'chirilgan modelning xotira va CPU narxi nol).
+
+| Modul | Og'irligi | Soha | Config |
+|---|---|---|---|
+| Aniq zona tahlili | o'rta | o'quv markaz | `quality.zone_focus` |
+| Yuzidan tanish | o'rta | o'quv markaz | `faces.enabled` |
+| Tik turish / o'tirish | o'rta | o'quv markaz | `posture.enabled` |
+| Bedjik nazorati | yengil | o'quv markaz | `badge.enabled` |
+| Jonli monitor | og'ir | o'quv markaz | `live.enabled` |
+| Rahbar dashboardi | yengil | o'quv markaz | `dashboard.enabled` |
+| Rasmli ogohlantirish / Video klip / Yopiq vaqt | yengil / o'rta / yengil | do'kon va b. | `shop.alert_photos`, `shop.alert_clips`, `shop.after_hours_alert` |
+| Avtomatik hisobot, Yuzlarni xiralashtirish | yengil | hammasi | `autoreport.enabled`, `privacy.blur_faces` |
+
+Tayyor to'plamlar: **Minimal**, **Tavsiya**, **To'liq**. Sahifa kamera soni va tahlil oralig'iga qarab
+taxminiy CPU/RAM yuklamasini ko'rsatadi (o'rtacha i5 noutbukda o'lchangan qiymatlar, kod: `modules.py`).
+O'chirilgan modulning ustuni hisobot va dashboardda ko'rinmaydi. O'zgarish xizmat qayta ishga tushganda kuchga kiradi.
+
+## Aniqlikni o'lchash
+
+**Aniq zona tahlili** (`quality.zone_focus: true`): detektor kadrni 640 px ga kichraytiradi, shuning uchun
+2560 px kadrda uzoqdagi odam yo'qolib qoladi. Bu modul dars zonasini asl o'lchamda kesib, uni qo'shimcha
+tekshiradi, keyin natijalarni birlashtiradi (bir odam ikki marta sanalmaydi). Zona kadrning 60% idan katta
+bo'lsa, kesishdan foyda yo'q va o'tkazib yuboriladi.
+
+Yaxshilanishni raqam bilan tasdiqlash uchun:
+
+```bash
+uv run kamerachi eval-capture --room room-101 --count 100 --every 30   # data/eval/room-101/*.jpg + labels.csv
+# labels.csv: har kadrga teacher=1 (zonada o'qituvchi bor) yoki 0
+uv run kamerachi eval --room room-101                                   # oddiy va aniq zona tahlilini solishtiradi
+```
+
 ## Baho va reyting
 
 Har bir darsga 0–100 baho: vaqtida kelish/tugatish 25, zonada bo'lish 25, tik turish 15

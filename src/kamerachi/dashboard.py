@@ -20,6 +20,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from .config import AppConfig
 from .daily import compute_day, compute_period, load_lessons
 from .dashboard_html import render_day, render_login, render_rating
+from .edu_report import features
 from .schedule import Lesson, ScheduleError
 from .scoring import rate_teachers, score_lesson
 from .storage import Storage
@@ -108,7 +109,7 @@ def mount_dashboard(
         day = _parse_date(date, today())
         schedule, notice = lessons()
         reports = compute_day(config, storage, schedule, day)
-        return HTMLResponse(render_day(day, reports, room_names, scorer, notice))
+        return HTMLResponse(render_day(day, reports, room_names, scorer, notice, features(config)))
 
     @app.get("/dashboard/rating")
     def rating_view(request: Request, days: int = 7, date: str | None = None) -> Response:  # noqa: A002
@@ -120,4 +121,4 @@ def mount_dashboard(
         reports = compute_period(config, storage, schedule, last, span)
         ratings = rate_teachers(reports, config.scoring, config.analysis)
         first = last - timedelta(days=span - 1)
-        return HTMLResponse(render_rating(first, last, span, ratings, notice))
+        return HTMLResponse(render_rating(first, last, span, ratings, notice, features(config)))

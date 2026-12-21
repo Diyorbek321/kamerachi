@@ -11,6 +11,7 @@
 <script src="/static/business.js" defer></script>
 <script src="/static/reports.js" defer></script>
 <script src="/static/edu.js" defer></script>
+<script src="/static/modules.js" defer></script>
 <script src="/static/demo.js" defer></script>
 <script src="/static/setup.js" defer></script>
 </head>
@@ -40,6 +41,7 @@
       <button data-tab="schedule">Jadval</button>
       <button data-tab="edu">Hisobot</button>
       <button data-tab="reports" hidden>Hisobot</button>
+      <button data-tab="modules">Modullar</button>
       <button data-tab="settings">Sozlamalar</button>
       <button data-tab="log">Log</button>
     </nav>
@@ -175,6 +177,28 @@
     </section>
 
     <!-- SOZLAMALAR -->
+    <section id="tab-modules" class="tab" hidden>
+      <div class="page-head">
+        <div>
+          <h2>Modullar</h2>
+          <p class="muted">Biznesingizga kerakli funksiyalarni tanlang. O'chirilgan modul xotiraga yuklanmaydi va protsessorni band qilmaydi.</p>
+        </div>
+      </div>
+      <div id="module-restart" class="notice" hidden>
+        <span>O'zgarishlar kuzatuv xizmati qayta ishga tushganda kuchga kiradi.</span>
+        <button type="button" class="primary" id="module-restart-btn">Qayta ishga tushirish</button>
+      </div>
+      <div class="load-card card" id="load-card" aria-live="polite"></div>
+      <div>
+        <h3 class="section-title">Tayyor to'plamlar</h3>
+        <div class="presets" id="module-presets"></div>
+      </div>
+      <div>
+        <h3 class="section-title">Funksiyalar</h3>
+        <div class="module-grid" id="module-grid"></div>
+      </div>
+    </section>
+
     <section id="tab-settings" class="tab" hidden>
       <h2>Sozlamalar</h2>
       <div class="card">
@@ -184,9 +208,7 @@
       </div>
       <form id="settings-form" class="card form-grid">
         <h3 class="span">Tahlil</h3>
-        <label class="check"><input type="checkbox" name="faces"> Yuzidan tanish</label>
-        <label class="check"><input type="checkbox" name="posture"> Tik turish / o'tirish</label>
-        <label class="check"><input type="checkbox" name="badge"> Bedjik nazorati</label>
+        <p class="span muted">Funksiyalarni yoqish/o'chirish — <a href="#" data-goto="modules">Modullar</a> bo'limida.</p>
         <label>Bedjik rangi <select name="badge_color"></select></label>
         <label>Tahlil oralig'i (soniya) <input type="number" name="sample_interval_sec" min="1" max="60" step="1"></label>
         <h3 class="span">Telegram hisobot</h3>
@@ -194,9 +216,7 @@
         <label>Chat id <input name="telegram_chat_id" placeholder="-1001234567890"></label>
         <label title="Ogohlantirishlar, kunlik/haftalik/oylik hisobotlar va bot javoblari shu tilda. Panel o'zbekcha qoladi.">Xabarlar tili
           <select name="telegram_language"><option value="uz">O'zbekcha</option><option value="ru">Русский</option></select></label>
-        <label class="check span" title="Odam detektori topgan har bir kishining boshi piksellanadi. Kamdan-kam hollarda juda kichik/yashiringan odam topilmay qolishi mumkin."><input type="checkbox" name="blur_faces"> Telegram rasmlarida odamlar yuzini xiralashtirish (mijoz, o'quvchi)</label>
         <label class="check span" title="Botga /hozir yoki /bugun yozing. Faqat shu chat id dan kelgan buyruqqa javob beriladi."><input type="checkbox" name="telegram_commands"> Bot buyruqlari: /hozir (holat + rasm), /bugun (hisobot)</label>
-        <label class="check"><input type="checkbox" name="autoreport"> Har kuni avtomatik hisobot</label>
         <label>Hisobot vaqti <input type="time" name="daily_at"></label>
         <label class="check span"><input type="checkbox" name="monthly_report"> Haftalik (dushanba) va oylik (1-sana) hisobot — o'tgan davr bilan solishtirib</label>
         <div class="actions span">

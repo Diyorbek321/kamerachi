@@ -523,14 +523,12 @@ loaders.settings = async () => {
   try { s = await api("/api/settings"); } catch (err) { toast(err.message, true); return; }
   const f = settingsForm;
   f.badge_color.replaceChildren(...s.badge_colors.map((c) => el("option", { value: c }, c)));
-  for (const key of ["faces", "posture", "badge", "autoreport"]) f[key].checked = s[key];
   f.badge_color.value = s.badge_color;
   f.daily_at.value = s.daily_at;
   f.sample_interval_sec.value = s.sample_interval_sec;
   f.telegram_chat_id.value = s.telegram_chat_id;
   f.telegram_commands.checked = s.telegram_commands !== false;
   f.telegram_language.value = s.telegram_language || "uz";
-  f.blur_faces.checked = s.blur_faces !== false;
   f.monthly_report.checked = s.monthly_report !== false;
   f.telegram_bot_token.value = "";
   f.telegram_bot_token.placeholder = s.telegram_token_set ? "saqlangan — o'zgartirish uchun yangisini kiriting" : "123456:ABC... (@BotFather beradi)";
@@ -540,12 +538,10 @@ settingsForm.addEventListener("submit", (e) => {
   const f = settingsForm;
   busy(f.querySelector("[type=submit]"), async () => {
     const data = await api("/api/settings", { method: "PUT", body: {
-      faces: f.faces.checked, posture: f.posture.checked, badge: f.badge.checked, badge_color: f.badge_color.value,
-      autoreport: f.autoreport.checked, daily_at: f.daily_at.value, sample_interval_sec: Number(f.sample_interval_sec.value),
+      badge_color: f.badge_color.value, daily_at: f.daily_at.value, sample_interval_sec: Number(f.sample_interval_sec.value),
       telegram_chat_id: f.telegram_chat_id.value.trim(), telegram_bot_token: f.telegram_bot_token.value.trim(),
       telegram_commands: f.telegram_commands.checked,
       telegram_language: f.telegram_language.value,
-      blur_faces: f.blur_faces.checked,
       monthly_report: f.monthly_report.checked,
     } });
     toast(data.restart_needed ? "Saqlandi. Xizmatni qayta ishga tushiring." : "Saqlandi");
