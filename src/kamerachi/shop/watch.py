@@ -22,7 +22,8 @@ STALE_GAP_SEC = 120.0  # kadrlar orasida shundan ko'p vaqt o'tsa — kamera uzil
 BACK_CONFIRM_SEC = 30.0  # xodim shuncha vaqt ko'rinsa "qaytdi" (bir lahzalik soxta aniqlash emas)
 
 AlertKind = Literal[
-    "post_empty", "post_back", "queue", "after_hours", "camera_offline", "camera_back", "camera_dark", "camera_light"
+    "post_empty", "post_back", "queue", "after_hours", "camera_offline", "camera_back", "camera_dark", "camera_light",
+    "camera_moved", "camera_view_ok", "camera_blurry", "camera_sharp",
 ]
 
 

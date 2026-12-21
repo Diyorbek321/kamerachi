@@ -93,3 +93,17 @@ def test_scheduler_survives_send_error(tmp_path: Path) -> None:
         run_scheduler(config, storage, stop, failing, clock=lambda: ts, interval=0)
         assert not storage.was_sent("daily", "2026-11-09")  # yuborilmagani belgilanmadi — keyin qayta uriniladi
     assert len(calls) == 2
+
+
+def test_rating_text_also_computes_previous_period(tmp_path: Path, monkeypatch) -> None:
+    from datetime import date
+
+    import kamerachi.autoreport as autoreport
+
+    calls = []
+    monkeypatch.setattr(autoreport, "compute_period",
+                        lambda config, storage, lessons, last, days: calls.append((last, days)) or [])
+    config = make_config(tmp_path)
+    with Storage(":memory:") as storage:
+        autoreport.rating_text(config, storage, date(2026, 11, 15), 7)
+    assert calls == [(date(2026, 11, 15), 7), (date(2026, 11, 8), 7)]

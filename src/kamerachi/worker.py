@@ -140,8 +140,11 @@ def run_worker(
             previous = status
             if sender is not None:
                 for room in config.rooms:
-                    # Sinfda chiroq o'chishi odatiy — faqat uzilish tekshiriladi (image=None).
-                    for alert in health.observe(room, status.get(room.id, False), started, None, False):
+                    # Sinfda chiroq o'chishi odatiy (open_now=False) — uzilish, burilish va xiralik tekshiriladi.
+                    online = status.get(room.id, False)
+                    frame = readers[room.id].latest() if online else None
+                    image = frame.image if frame is not None else None
+                    for alert in health.observe(room, online, started, image, False):
                         sender.submit(alert)
             stop_event.wait(max(0.0, config.sample_interval_sec - (clock() - started)))
     finally:

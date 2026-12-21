@@ -89,3 +89,27 @@ def test_rating_empty_and_daily_report_score_line() -> None:
 def test_rating_ignores_low_sample_quality_metrics() -> None:
     ratings = rate_teachers([report(standing_pct=0.0, posture_samples=2, badge_samples=1)], SC, AC)
     assert ratings[0].standing_avg is None and ratings[0].badge_avg is None
+
+
+def test_rating_compares_with_previous_period() -> None:
+    now = rate_teachers([report("Aliyev"), report("Bobur", late_min=15), report("Karim")], SC, AC)
+    before = rate_teachers([report("Aliyev", late_min=15), report("Bobur"), report("Yangi", camera_minutes=0)], SC, AC)
+    text = format_rating(date(2026, 11, 3), DAY, now, previous=before)
+    lines = text.splitlines()
+    aliyev = next(line for line in lines if "Aliyev" in line)
+    bobur = next(line for line in lines if "Bobur" in line)
+    karim = next(line for line in lines if "Karim" in line)
+    assert "🟢 ↑" in aliyev and "🔴 ↓" in bobur
+    assert "↑" not in karim and "↓" not in karim  # o'tgan davrda yo'q edi
+    summary = next(line for line in lines if line.startswith("📊"))
+    assert "o'tgan davr" in summary
+
+
+def test_rating_same_score_and_no_previous_summary() -> None:
+    now = rate_teachers([report("Aliyev")], SC, AC)
+    text = format_rating(DAY, DAY, now, previous=now)
+    assert "(=)" in next(line for line in text.splitlines() if "Aliyev" in line)
+    assert "📊" not in format_rating(DAY, DAY, now)
+    # O'tgan davrda baholangan dars bo'lmasa — solishtirish qatori yo'q
+    unscored = rate_teachers([report("Aliyev", camera_minutes=0)], SC, AC)
+    assert "o'tgan davr" not in format_rating(DAY, DAY, now, previous=unscored)

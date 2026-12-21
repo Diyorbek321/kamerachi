@@ -12,14 +12,15 @@ from typing import Protocol
 import numpy as np
 
 from ..i18n import tr
+from ..view_guard import ViewWatch, is_blind
 from .config import ShopCamera, ShopConfig
 from .watch import Alert
+
+__all__ = ["AfterHoursGuard", "CameraHealth", "in_quiet_hours", "is_blind"]
 
 AFTER_HOURS_CONFIRM_SEC = 20.0  # odam shuncha vaqt ko'rinsa — signal (bir lahzalik soxta aniqlash emas)
 OFFLINE_ALERT_SEC = 180.0  # kamera shuncha vaqt kadr bermasa — xabar
 DARK_ALERT_SEC = 120.0  # ochiq vaqtda kadr shuncha vaqt qop-qora/bir xil bo'lsa — xabar
-DARK_MEAN = 25.0  # kulrang o'rtacha shundan past — qorong'i
-FLAT_STD = 6.0  # kulrang tarqoqlik shundan past — linza yopilgan / bir xil rang
 
 
 def _minutes(moment: datetime) -> int:
@@ -36,13 +37,6 @@ def in_quiet_hours(moment: datetime, shop: ShopConfig) -> bool:
     return now < start or now >= end
 
 
-def is_blind(image: np.ndarray) -> bool:
-    """Kadr qop-qora yoki bir xil rang (linza yopilgan, burilgan devorga, chiroq o'chgan)."""
-    gray = image.mean(axis=2) if image.ndim == 3 else image
-    small = gray[::8, ::8]
-    return float(small.mean()) < DARK_MEAN or float(small.std()) < FLAT_STD
-
-
 @dataclass(frozen=True)
 class _Seen:
     since: float | None = None
@@ -50,7 +44,7 @@ class _Seen:
 
 
 class AfterHoursGuard:
-    def __init__(self, shop: ShopConfig, tz) -> None:  # noqa: ANN001 — ZoneInfo
+    def __init__(self, shop: ShopConfig, tz) -> None:
         self._shop = shop
         self._tz = tz
         self._state: dict[str, _Seen] = {}
@@ -94,10 +88,15 @@ class _Health:
 
 
 class CameraHealth:
-    """Kamera uzilishi va yopilishi. Har biri bir marta xabar beradi va tiklanganda yana bir marta."""
+    """Kamera uzilishi, yopilishi, burilishi va xiralashishi.
+
+    Har biri bir marta xabar beradi va tiklanganda yana bir marta. Qorong'ilik faqat ochiq vaqtda
+    tekshiriladi; burilish/xiralik har doim (qorong'i va tungi IK kadrlar o'zi o'tkazib yuboriladi).
+    """
 
     def __init__(self) -> None:
         self._state: dict[str, _Health] = {}
+        self._view = ViewWatch()
 
     def observe(
         self, camera: NamedCamera, online: bool, ts: float, image: np.ndarray | None, open_now: bool
@@ -131,4 +130,6 @@ class CameraHealth:
                 alerts.append(Alert(camera.id, "", "camera_light", tr("✅ {camera}: kadr yana ko'rinyapti", camera=camera.name), ts))
             blind_since, blind_alerted = None, False
         self._state[camera.id] = _Health(None, False, blind_since, blind_alerted)
+        if not blind:
+            alerts.extend(self._view.observe(camera, ts, image))
         return tuple(alerts)

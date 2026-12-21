@@ -113,6 +113,23 @@ Kamera ishlamagan darsga baho qo'yilmaydi.
 uv run kamerachi rating --days 7 --send     # haftalik reyting -> Telegram
 ```
 `kamerachi run` ishlayotgan bo'lsa, haftalik reyting dushanba kuni o'zi yuboriladi.
+Reytingda har o'qituvchi yonida o'tgan davr bilan farq (`🟢 ↑6`, `🔴 ↓4`, `=`) va umumiy o'rtacha ball
+chiqadi (haftalikda — o'tgan hafta, oylikda — o'tgan oy bilan).
+
+## Kamera nazorati
+
+Telegram'ga o'zi xabar beradi (do'kon va o'quv markaz):
+
+| Holat | Qachon | Xabar |
+|---|---|---|
+| Uzildi | 3 daqiqa kadr yo'q | 📵 … / ✅ qayta ulandi |
+| Qop-qora | ochiq vaqtda 2 daqiqa (faqat do'kon) | 🌑 … |
+| Burilgan | ko'rinish 5 daqiqa asosdan boshqacha | 📐 … zonalarni panelda tekshiring (do'konda kadr rasmi bilan) |
+| Xira | tiniqlik 10 daqiqa asosning ~⅓ idan past | 🌫 … linzani arting |
+
+Asos ko'rinish ishga tushganda birinchi kadrdan olinadi va kun bo'yi sekin yangilanadi. Qorong'i va
+tungi IK (oq-qora) kadrlar tekshirilmaydi. Kamera ataylab burilgan bo'lsa, 1 soatdan keyin yangi ko'rinish
+asos bo'ladi (zonalarni qayta chizishni unutmang). Kod: `view_guard.py`.
 
 ## Dashboard
 

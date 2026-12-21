@@ -12,6 +12,13 @@ RU: dict[str, str] = {
     "🚨 {camera}: yopiq vaqtda odam ko'rindi ({persons} kishi, {time})": "🚨 {camera}: человек в нерабочее время ({persons} чел., {time})",
     "📵 {camera}: kamera {minutes} daqiqadan beri uzilgan": "📵 {camera}: камера не на связи уже {minutes} мин",
     "✅ {camera}: kamera qayta ulandi ({minutes} daqiqa uzilgan edi)": "✅ {camera}: камера снова на связи (не было {minutes} мин)",
+    "📐 {camera}: kamera burilgan yoki ko'rinishi o'zgargan — zonalarni panelda tekshiring":
+        "📐 {camera}: камеру повернули или изменился вид — проверьте зоны в панели",
+    "✅ {camera}: kamera ko'rinishi joyiga qaytdi": "✅ {camera}: вид камеры вернулся на место",
+    "🌫 {camera}: kadr xira — linzani arting yoki fokusni tekshiring":
+        "🌫 {camera}: кадр размыт — протрите объектив или проверьте фокус",
+    "✅ {camera}: kadr yana tiniq": "✅ {camera}: кадр снова чёткий",
+    "📊 O'rtacha: {now} ball (o'tgan davr: {before}){trend}": "📊 Средний: {now} балл. (прошлый период: {before}){trend}",
     "🌑 {camera}: kadr qop-qora — kamera yopilgan, burilgan yoki chiroq o'chgan":
         "🌑 {camera}: кадр полностью тёмный — камеру закрыли, повернули или выключили свет",
     "✅ {camera}: kadr yana ko'rinyapti": "✅ {camera}: изображение снова видно",

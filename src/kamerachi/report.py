@@ -84,17 +84,52 @@ def format_daily_report(
 MEDALS = ("🥇", "🥈", "🥉")
 
 
-def format_rating(first: date, last: date, ratings: Sequence[TeacherRating]) -> str:
+def _trend(now: float | None, before: float | None) -> str:
+    """Ball o'zgarishi: ` (🟢 ↑6)`, ` (🔴 ↓4)`, ` (=)`; solishtirib bo'lmasa — bo'sh."""
+    if now is None or before is None:
+        return ""
+    diff = now - before
+    if abs(diff) < 0.5:
+        return " (=)"
+    return f" ({'🟢 ↑' if diff > 0 else '🔴 ↓'}{abs(diff):.0f})"
+
+
+def _average(ratings: Sequence[TeacherRating]) -> float | None:
+    """Darslar soni bo'yicha o'rtacha ball (ko'p dars o'tganning ulushi katta)."""
+    scored = [r for r in ratings if r.score is not None and r.scored > 0]
+    total = sum(r.scored for r in scored)
+    return sum(r.score * r.scored for r in scored) / total if total else None  # type: ignore[operator]
+
+
+def _summary(ratings: Sequence[TeacherRating], previous: Sequence[TeacherRating]) -> str | None:
+    now, before = _average(ratings), _average(previous)
+    if now is None or before is None:
+        return None
+    return tr("📊 O'rtacha: {now} ball (o'tgan davr: {before}){trend}",
+              now=f"{now:.0f}", before=f"{before:.0f}", trend=_trend(round(now), round(before)))
+
+
+def format_rating(
+    first: date, last: date, ratings: Sequence[TeacherRating],
+    previous: Sequence[TeacherRating] | None = None,
+) -> str:
+    """`previous` — oldingi xuddi shunday uzunlikdagi davr: har o'qituvchi yonida ball o'zgarishi."""
     header = tr("🏆 O'qituvchilar reytingi · {range}", range=f"{first:%d.%m}–{last:%d.%m.%Y}")
     if not ratings:
         return f"{header}\n\n" + tr("Bu davrda dars yo'q.")
-    lines = [header, ""]
+    lines = [header]
+    summary = _summary(ratings, previous) if previous is not None else None
+    if summary is not None:
+        lines.append(summary)
+    lines.append("")
+    before = {r.teacher: r.score for r in previous or ()}
     for place, r in enumerate(ratings, start=1):
         mark = MEDALS[place - 1] if place <= len(MEDALS) and r.score is not None else f"{place}."
         score = tr("baholanmadi") if r.score is None else tr("{n} ball", n=f"{r.score:.0f}")
         lines.append(tr(
             "{mark} {teacher} — {score} · darslar {scored}/{lessons} · kechikish ~{late} · tik {standing} · bedjik {badge}",
-            mark=mark, teacher=r.teacher, score=score, scored=r.scored, lessons=r.lessons,
+            mark=mark, teacher=r.teacher, score=score + _trend(r.score, before.get(r.teacher)),
+            scored=r.scored, lessons=r.lessons,
             late="—" if r.late_avg is None else tr("{m} daq", m=f"{r.late_avg:.0f}"),
             standing=_pct(r.standing_avg), badge=_pct(r.badge_avg),
         ))

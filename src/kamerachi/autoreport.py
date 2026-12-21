@@ -65,9 +65,12 @@ def daily_text(config: AppConfig, storage: Storage, day: date) -> str:
 
 
 def rating_text(config: AppConfig, storage: Storage, last: date, days: int = RATING_DAYS) -> str:
-    reports = compute_period(config, storage, load_lessons(config), last, days)
-    ratings = rate_teachers(reports, config.scoring, config.analysis)
-    return format_rating(last - timedelta(days=days - 1), last, ratings)
+    lessons = load_lessons(config)
+    ratings = rate_teachers(compute_period(config, storage, lessons, last, days), config.scoring, config.analysis)
+    # Oldingi xuddi shunday davr (hafta → o'tgan hafta) — har o'qituvchi yonida ball o'zgarishi.
+    before = compute_period(config, storage, lessons, last - timedelta(days=days), days)
+    previous = rate_teachers(before, config.scoring, config.analysis)
+    return format_rating(last - timedelta(days=days - 1), last, ratings, previous)
 
 
 def previous_month(day: date) -> tuple[date, date]:

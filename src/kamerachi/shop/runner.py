@@ -15,18 +15,18 @@ from zoneinfo import ZoneInfo
 from ..camera import ClipBuffer, LatestFrameReader, _default_opener
 from ..config import AppConfig
 from ..detector import PersonDetector
+from ..faces import FaceRecognizer
 from ..geometry import Box, anchor_point, point_in_polygon
+from ..privacy import find_people
 from ..storage import Storage
 from ..worker import STALE_AFTER_SEC, FrameReader, log_status_changes
-from ..faces import FaceRecognizer
-from ..privacy import find_people
 from .alert_photo import render_alert_photo
 from .clip import build_clip
 from .config import ShopCamera, ShopConfig
-from .guard import AfterHoursGuard, CameraHealth
-from .sender import AlertSender, Notify
 from .doors import DoorCounter
+from .guard import AfterHoursGuard, CameraHealth
 from .identify import StaffFaces, identify_staff
+from .sender import AlertSender, Notify
 from .watch import Alert, ShopWatcher, is_open
 
 logger = logging.getLogger("kamerachi.shop")
@@ -66,9 +66,10 @@ def shop_collect_once(
         status[camera.id] = online
         fresh = online and processed.get(camera.id) != frame.ts
         if guards is not None:
-            alerts.extend(guards.health.observe(
-                camera, online, now, frame.image if fresh else None, guards.open_at(now)
-            ))
+            health = guards.health.observe(camera, online, now, frame.image if fresh else None, guards.open_at(now))
+            if fresh and guards.photos and any(a.kind in PHOTO_KINDS for a in health):
+                health = _health_photos(health, camera, frame.image, guards, detector)
+            alerts.extend(health)
         if not fresh:
             continue
         processed[camera.id] = frame.ts
@@ -130,7 +131,8 @@ def door_pass(
     return processed
 
 
-PHOTO_KINDS = frozenset({"post_empty", "post_back", "queue", "after_hours"})
+# Burilgan/xira kamera: hozirgi kadr — egasi nima ko'rinayotganini darhol ko'radi.
+PHOTO_KINDS = frozenset({"post_empty", "post_back", "queue", "after_hours", "camera_moved", "camera_blurry"})
 
 
 @dataclass(frozen=True)
@@ -156,6 +158,18 @@ def make_guards(config: AppConfig, clips: Mapping[str, ClipBuffer] | None = None
     )
 
 
+def _health_photos(
+    alerts: tuple[Alert, ...], camera: ShopCamera, image, guards: Guards, detector: PersonDetector
+) -> tuple[Alert, ...]:
+    """Burilgan/xira kamera xabariga kadr. Odamlarni topib bo'lmasa — rasmsiz (xiralashtirilmagan yuz ketmasin)."""
+    try:
+        blur_boxes = find_people(detector, image) if guards.blur else None
+    except Exception:
+        logger.exception("[%s] xabar rasmi uchun odamlarni topib bo'lmadi — faqat matn", camera.id)
+        return alerts
+    return tuple(_with_photo(a, camera, image, (), blur_boxes) for a in alerts)
+
+
 def _with_clip(alert: Alert, guards: Guards, detector: PersonDetector) -> Alert:
     buffer = guards.clips.get(alert.camera_id)
     if alert.kind != "after_hours" or buffer is None:
@@ -166,7 +180,7 @@ def _with_clip(alert: Alert, guards: Guards, detector: PersonDetector) -> Alert:
     ))
 
 
-def _with_photo(alert: Alert, camera: ShopCamera, image, boxes: Sequence[Box], blur_boxes) -> Alert:  # noqa: ANN001
+def _with_photo(alert: Alert, camera: ShopCamera, image, boxes: Sequence[Box], blur_boxes) -> Alert:
     """`blur_boxes` — None: xiralashtirmaslik; aks holda boshi piksellanadigan odamlar (past chegara)."""
     if alert.kind not in PHOTO_KINDS:
         return alert
