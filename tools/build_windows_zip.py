@@ -22,7 +22,7 @@ PREFIX = "kamerachi"
 PYTHON_VERSION = "3.12\n"
 
 FILES = [
-    "KAMERACHI.bat", "QOLLANMA.md", "DOKON-ORNATISH.md", "README.md", "pyproject.toml", "uv.lock",
+    "KAMERACHI.bat", "setup.sh", "QOLLANMA.md", "DOKON-ORNATISH.md", "README.md", "pyproject.toml", "uv.lock",
     "models/SHA256SUMS",
     "config.example.yaml", "config.shop.example.yaml", "schedule.example.csv", ".env.example", "agent/classroom_agent.py",
 ]
